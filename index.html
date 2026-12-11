@@ -468,6 +468,17 @@
   /* タップ可能であることを示す */
   .beat-dot { cursor: pointer; }
 
+  /* 強弱（長押しで切替）：中＝少し小さく淡く、弱＝さらに小さく淡く */
+  .beat-dot, .beat-sub-dot {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .beat-dot.vel-mid:not(.muted),  .beat-sub-dot.vel-mid:not(.muted)  { transform: scale(0.8);  opacity: 0.72; }
+  .beat-dot.vel-soft:not(.muted), .beat-sub-dot.vel-soft:not(.muted) { transform: scale(0.62); opacity: 0.5; }
+  .beat-dot.vel-mid.active:not(.muted),  .beat-sub-dot.vel-mid.active:not(.muted)  { transform: scale(1.0); }
+  .beat-dot.vel-soft.active:not(.muted), .beat-sub-dot.vel-soft.active:not(.muted) { transform: scale(0.8); }
+
   /* Buttons */
   .btn-row {
     display: flex;
@@ -537,6 +548,41 @@
     border-color: #a93226;
     color: #fff;
   }
+
+  /* マスターボリューム：🔊ボタン＋重ねて出るスライダー（縦幅を増やさない） */
+  .transport-row { position: relative; }
+  .btn-vol {
+    flex: 0 0 auto;
+    min-width: 46px;
+    padding: 4px 6px;   /* 2段表示でもSTART行の高さを増やさない */
+    background: linear-gradient(to bottom, #ffffff, #e8eaef);
+    box-shadow: 0 3px 0 #b8bcc8, 0 2px 6px rgba(0,0,0,0.1);
+    border-color: #c8ccd6;
+    color: #1a1a2e;
+    font-size: 0.72rem;
+    line-height: 1.05;
+    letter-spacing: 0;
+  }
+  .btn-vol .vol-icon { display: block; font-size: 1rem; }
+  .btn-vol.open { border-color: #2176ae; }
+  .vol-pop {
+    display: none;
+    position: absolute;
+    right: 0; bottom: calc(100% + 8px);
+    z-index: 30;
+    width: min(300px, 100%);
+    padding: 10px 12px;
+    background: #fff;
+    border: 1.5px solid #c8ccd6;
+    border-radius: 10px;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.15);
+    align-items: center;
+    gap: 10px;
+  }
+  .vol-pop.open { display: flex; }
+  .vol-pop-label { font-size: 0.75rem; font-weight: 700; color: #666; white-space: nowrap; }
+  .vol-pop input[type=range] { flex: 1; min-width: 0; }
+  .vol-pop-val { font-size: 0.85rem; font-weight: 700; color: #1a1a2e; min-width: 38px; text-align: right; }
 
   /* ===== TUNER ===== */
   .tuner-note-display {
@@ -1761,6 +1807,15 @@
     border-color: #c8ccd6;
   }
 
+  /* Sound行は6つ並ぶので、文字を折り返さず1段に収める（折り返すと行が高くなる） */
+  .sound-btns .groove-btn {
+    white-space: nowrap;
+    letter-spacing: 0;
+    padding-left: 1px;
+    padding-right: 1px;
+    min-width: 0;
+  }
+
   .beat-row .groove-btn:active {
     box-shadow: 0 1px 0 #b8bcc8;
     transform: translateY(2px);
@@ -2013,6 +2068,18 @@
         <div class="tip-desc">画面のビートドット（○）をタップすると、その拍や細分割をON/OFFできます。「2拍目と4拍目だけ」「裏拍だけ」など自分でカスタムできます。</div>
       </div>
       <div class="tip-item">
+        <div class="tip-title red">✋ ドットを長押しすると音の強さ（強弱）を変えられます</div>
+        <div class="tip-desc">ビートドットを長押しするたびに「標準 → 中 → 弱 → 標準」と切り替わります。中・弱にしたドットは少し小さく淡く表示されます。たとえば16分の裏だけを「弱」にすると、表と裏の聞き分けがしやすいグルーブ練習になります。強弱は曲ごとにSetlistへ保存され、共有URLにも入ります。</div>
+      </div>
+      <div class="tip-item">
+        <div class="tip-title">🥁 Drumを選ぶとドラムのビートで練習できます</div>
+        <div class="tip-desc">Soundで「Drum」を選ぶと、1・3拍目にキック、2・4拍目にスネア、細分割にハイハットが入った基本ビートになります（6/8・7/8にも対応）。8th・16th・Shuffleの切り替えや、ドットのON/OFF・強弱もそのまま効きます。</div>
+      </div>
+      <div class="tip-item">
+        <div class="tip-title">🔊 音量はMUTEの右のボタンで調整できます</div>
+        <div class="tip-desc">🔊ボタンを押すと音量スライダーが出ます。スマホ本体の音量とは別に、メトロノームの音だけを小さく・大きくできます（全部の音に効き、次に開いた時も同じ音量のままです）。</div>
+      </div>
+      <div class="tip-item">
         <div class="tip-title">8th / 16th / Shuffleで細分割を追加できます</div>
         <div class="tip-desc">8th（8分音符）、16th（16分音符）、8th Shuffle、16th Shuffleの4ボタンで切り替えます。Shuffleを選ぶと「Shuffle Feel」スライダーが表示され、ジャズのスイング感も細かく調整できます。</div>
       </div>
@@ -2035,6 +2102,18 @@
       <div class="tip-item">
         <div class="tip-title">小節数は±ボタンで1〜8に変更できます</div>
         <div class="tip-desc">「鳴らす」と「ミュート」の小節数をそれぞれ変更できます。デフォルトは両方1小節。慣れてきたらミュート小節を増やして難易度を上げましょう。例）鳴らす1小節→ミュート4小節など。</div>
+      </div>
+    </div>
+
+    <div class="modal-section">
+      <div class="modal-section-title">🎲 ランダムクリック（ランダムに消える）</div>
+      <div class="tip-item">
+        <div class="tip-title red">🎲 いつ消えるか分からないクリックでテンポキープを鍛える</div>
+        <div class="tip-desc">Gap Clickの下の段にある「🎲ランダム」の「OFF」ボタンを押してONにすると、拍ごとにランダムでクリックが消えます。Gap Clickは「何小節目で消えるか」が決まっていますが、こちらは予想できないので、クリックに頼らず自分の中でテンポを保つ力が試されます。最初の1小節は必ず鳴るので、テンポをつかんでから始められます。</div>
+      </div>
+      <div class="tip-item">
+        <div class="tip-title">「％」と「連続」で難しさを調整</div>
+        <div class="tip-desc">「％」は1拍ごとに消える確率（10〜90%）です。「連続」は続けて消えてよい拍数の上限（1〜4拍）で、これを超えると必ず1回は鳴ります。まずは30%・2拍から始め、慣れたら率や連続数を上げましょう。Gap Clickとは同時に使えません（片方をONにするともう片方はOFFになります）。小節アンカーは消えずに鳴ります。</div>
       </div>
     </div>
 
@@ -2196,7 +2275,7 @@
       <div id="score-container"></div>
       <div id="beat-tap-hint" style="text-align:center; font-size:0.71rem; color:#c0c4cc;
            letter-spacing:0.04em; margin-top:5px; margin-bottom:2px;
-           transition:opacity 1s ease; opacity:1;">👆 ドットタップでON/OFF &nbsp;·&nbsp; スライドでBPM変更</div>
+           transition:opacity 1s ease; opacity:1;">👆 ドットをタップでON/OFF・長押しで強弱</div>
       <div id="slider-hint" style="display:none;"></div>
       <div class="live-bpm-row" style="margin-bottom:12px;">
         <button class="live-fine-btn"
@@ -2210,10 +2289,16 @@
       </div>
 
 
-      <div class="btn-row" style="margin-bottom:6px;">
+      <div class="btn-row transport-row" style="margin-bottom:6px;">
         <button class="btn btn-primary" id="start-btn" onclick="toggleMetronome()">START</button>
         <button class="btn btn-tap" onclick="tapTempo()">TAP</button>
         <button class="btn btn-mute" id="mute-btn" onclick="toggleMute()" style="flex:0.6;">MUTE</button>
+        <button class="btn btn-vol" id="vol-btn" onclick="toggleVolPop(event)" aria-label="音量" title="音量"><span class="vol-icon">🔊</span><span id="vol-btn-val">100%</span></button>
+        <div class="vol-pop" id="vol-pop" onclick="event.stopPropagation()">
+          <span class="vol-pop-label">音量</span>
+          <input type="range" id="vol-slider" min="0" max="100" step="5" value="100" oninput="setMasterVolume(+this.value)" aria-label="音量">
+          <span class="vol-pop-val" id="vol-pop-val">100%</span>
+        </div>
       </div>
 
       <!-- Metro Setlist (折りたたみ)：ライブ中のテンポ表示用途で使いやすいよう
@@ -2230,12 +2315,13 @@
 
       <div class="section-label">Sound</div>
       <div class="beat-row" style="margin-top:0;">
-        <div style="display:flex;gap:6px;flex:1;">
+        <div class="sound-btns" style="display:flex;gap:5px;flex:1;">
           <button class="groove-btn selected" id="metro-sound-beep"  onclick="setMetroSound('beep')">Beep</button>
           <button class="groove-btn"          id="metro-sound-wood"  onclick="setMetroSound('wood')">Wood</button>
           <button class="groove-btn"          id="metro-sound-hihat" onclick="setMetroSound('hihat')">Hi-hat</button>
           <button class="groove-btn"          id="metro-sound-voice" onclick="setMetroSound('voice')">Voice</button>
           <button class="groove-btn"          id="metro-sound-snare" onclick="setMetroSound('snare')">Snare</button>
+          <button class="groove-btn"          id="metro-sound-drum"  onclick="setMetroSound('drum')">Drum</button>
         </div>
       </div>
 
@@ -2339,6 +2425,28 @@
       </div>
       <div id="gap-status-badge" style="display:none; margin-top:-6px; margin-bottom:10px; padding:2px 0;
            border-radius:20px; font-size:0.72rem; font-weight:700; text-align:center; border:1.5px solid;"></div>
+
+      <!-- ランダムクリック（ランダムに消える）：縦幅を増やさないよう Gap Click 欄の2行目に置く -->
+      <div style="display:flex; align-items:center; gap:8px; margin-top:-4px; margin-bottom:12px; flex-wrap:wrap;">
+        <span style="font-size:0.7rem;color:#555;font-weight:700;flex-shrink:0;" title="拍ごとにランダムでクリックが消えます">🎲ランダム</span>
+        <div style="display:flex; align-items:center; gap:3px; flex-shrink:0;" title="1拍ごとに消える確率">
+          <button class="live-fine-btn" onclick="setRandRate(randRate-10)" style="width:22px;height:22px;font-size:0.85rem;">−</button>
+          <span id="rand-rate-val" style="font-family:'Oswald',sans-serif;font-size:0.95rem;font-weight:700;min-width:30px;text-align:center;color:#1a1a2e;">30%</span>
+          <button class="live-fine-btn" onclick="setRandRate(randRate+10)" style="width:22px;height:22px;font-size:0.85rem;">+</button>
+        </div>
+        <div style="display:flex; align-items:center; gap:3px; flex-shrink:0;" title="続けて消えてよい拍数の上限">
+          <span style="font-size:0.7rem;color:#555;font-weight:600;">連続</span>
+          <button class="live-fine-btn" onclick="setRandMaxRun(randMaxRun-1)" style="width:22px;height:22px;font-size:0.85rem;">−</button>
+          <span id="rand-run-val" style="font-family:'Oswald',sans-serif;font-size:0.95rem;font-weight:700;min-width:14px;text-align:center;color:#1a1a2e;">2</span>
+          <button class="live-fine-btn" onclick="setRandMaxRun(randMaxRun+1)" style="width:22px;height:22px;font-size:0.85rem;">+</button>
+        </div>
+        <div style="flex:1;"></div>
+        <button id="rand-toggle-btn" onclick="toggleRand()" style="
+          padding:3px 12px; border-radius:20px; border:1.5px solid #c8ccd6;
+          font-size:0.72rem; font-weight:700; cursor:pointer; flex-shrink:0;
+          background:linear-gradient(to bottom,#f7f8fa,#e0e3ea);
+          color:#777; box-shadow:0 2px 0 #b8bcc8;">OFF</button>
+      </div>
 
       <!-- Progressive Tempo -->
       <div class="section-label">プログレッシブテンポ <span style="font-size:0.6rem;color:#b8bcc8;font-weight:400;letter-spacing:0.04em;text-transform:none;">（段階的BPM上昇）</span></div>
@@ -2683,6 +2791,16 @@ let _anchorBarCount = 0;
 // ビートミュートは無視して必ず鳴るが、ギャップクリックの無音中は鳴らさない。
 let beatCountOn = false;
 
+// ランダムクリック：拍ごとに「消える率」でクリックを消す（細分割も一緒に消える）。
+// 最初の1小節はテンポをつかむため必ず鳴らす。連続して消えるのは最大 randMaxRun 拍まで。
+// ギャップクリックとは同時に使わない（どちらかをONにするともう一方はOFF）。
+// 小節アンカーは貫通して鳴り、拍カウントは消えた拍では鳴らさない（ギャップと同じ決まり）。
+let randEnabled  = false;
+let randRate     = 30;  // %（10〜90）
+let randMaxRun   = 2;   // 連続で消える最大拍数（1〜4）
+let _randRun     = 0;
+let _randBeatTotal = 0;
+
 // ===== VOICE COUNT BUFFERS =====
 const voiceBuffers = {};
 const voiceOnsets = {}; // 各サンプルの「声が立ち上がる位置」（秒）。再生時にこの分早めに開始して頭出しを揃える
@@ -2772,6 +2890,11 @@ let metroAllAccentArr  = Array(48).fill(true); // 既定ON（リセット時・J
 let metroShowPickArr   = Array(48).fill(false);
 let metroBeatMutedArr  = Array(48).fill(null).map(() => []);
 let metroSubMutedArr   = Array(48).fill(null).map(() => []);
+// マスごとの強弱（0=標準 1=中 2=弱）。古いデータには無いので、無ければ全部「標準」扱い
+let metroBeatVelArr    = Array(48).fill(null).map(() => []);
+let metroSubVelArr     = Array(48).fill(null).map(() => []);
+function _sanVelRow(v) { return Array.isArray(v) ? v.slice(0, 16).map(x => (x === 1 || x === 2) ? x : 0) : []; }
+function _sanSubVelRows(v) { return Array.isArray(v) ? v.slice(0, 16).map(r => _sanVelRow(Array.isArray(r) ? r.slice(0, 3) : [])) : []; }
 let metroSelectedSlot  = 0;
 let metroSetlistOpen   = false;
 let metroSlotCount     = 12;      // 12, 24, 36, or 48
@@ -2816,6 +2939,8 @@ function initMetroSortable() {
       moveArr(metroShowPickArr);
       moveArr(metroBeatMutedArr);
       moveArr(metroSubMutedArr);
+      moveArr(metroBeatVelArr);
+      moveArr(metroSubVelArr);
 
       // 選択中スロットのインデックスを追従
       if (metroSelectedSlot === oldIdx) {
@@ -2841,7 +2966,8 @@ function _currentSetlistPayload() {
     sounds: metroSoundsArr, allAccentArr: metroAllAccentArr,
     showPickArr: metroShowPickArr,
     selectedSlot: metroSelectedSlot, slotCount: metroSlotCount,
-    beatMuted: metroBeatMutedArr, subMuted: metroSubMutedArr
+    beatMuted: metroBeatMutedArr, subMuted: metroSubMutedArr,
+    beatVel: metroBeatVelArr, subVel: metroSubVelArr
   });
 }
 
@@ -2883,6 +3009,8 @@ function _applySetlistState(s) {
     if (Array.isArray(s.showPickArr))   s.showPickArr.forEach((v,i)=>{ if(i<48) metroShowPickArr[i]=!!v; });
     if (Array.isArray(s.beatMuted))    s.beatMuted.forEach((v,i)=>{ if(i<48) metroBeatMutedArr[i]=Array.isArray(v)?v.slice():[]; });
     if (Array.isArray(s.subMuted))     s.subMuted.forEach((v,i)=>{ if(i<48) metroSubMutedArr[i]=Array.isArray(v)?v.map(r=>Array.isArray(r)?r.slice():[]):[] });
+    if (Array.isArray(s.beatVel))      s.beatVel.forEach((v,i)=>{ if(i<48) metroBeatVelArr[i]=_sanVelRow(v); });
+    if (Array.isArray(s.subVel))       s.subVel.forEach((v,i)=>{ if(i<48) metroSubVelArr[i]=_sanSubVelRows(v); });
     if (typeof s.selectedSlot==='number' && s.selectedSlot>=0 && s.selectedSlot<48) metroSelectedSlot = Math.floor(s.selectedSlot);
     if ([12,24,36,48].includes(s.slotCount)) metroSlotCount = s.slotCount;
     // 選択スロットが表示範囲外なら先頭へ（範囲外だと選択が見えないまま自動保存が隠れスロットに走る）
@@ -3109,12 +3237,12 @@ function applyMetroSlot(idx) {
   // Sound
   const snd = metroSoundsArr[idx] || 'beep';
   currentSound = snd;
-  ['beep','wood','hihat','voice','snare'].forEach(s=>{
+  ['beep','wood','hihat','voice','snare','drum'].forEach(s=>{
     const btn = document.getElementById('metro-sound-'+s);
     if (btn) btn.classList.toggle('selected', s===snd);
   });
   if (snd === 'voice' && !voiceLoaded) loadVoiceBuffers();
-  if (snd === 'snare' && !snareLoaded) loadSnareBuffer();
+  if ((snd === 'snare' || snd === 'drum') && !snareLoaded) loadSnareBuffer();
   // All Accent / Pick
   setAllAccent(!!metroAllAccentArr[idx]);
   setShowPick(!!metroShowPickArr[idx]);
@@ -3129,6 +3257,19 @@ function applyMetroSlot(idx) {
     subMuted = Array.from({length: beats}, (_, i) => {
       const row = savedSM[i];
       return Array.isArray(row) ? row.slice() : (Array.isArray(subMuted[i]) ? subMuted[i].slice() : []);
+    });
+  }
+  // 強弱を復元（無ければ resetMuteState() で全部「標準」になっている）
+  const savedBV = metroBeatVelArr[idx];
+  const savedSV = metroSubVelArr[idx];
+  if (Array.isArray(savedBV) && savedBV.length > 0) {
+    beatVel = Array.from({length: beats}, (_, i) => (savedBV[i] === 1 || savedBV[i] === 2) ? savedBV[i] : 0);
+  }
+  if (Array.isArray(savedSV) && savedSV.length > 0) {
+    const subs = getSubsPerBeat();
+    subVel = Array.from({length: beats}, (_, i) => {
+      const row = Array.isArray(savedSV[i]) ? savedSV[i] : [];
+      return Array.from({length: subs}, (_, j) => (row[j] === 1 || row[j] === 2) ? row[j] : 0);
     });
   }
   renderBeatDots();
@@ -3147,6 +3288,10 @@ function autoSaveMetroSlot() {
   metroShowPickArr[metroSelectedSlot]    = showPick;
   metroBeatMutedArr[metroSelectedSlot]   = beatMuted.slice();
   metroSubMutedArr[metroSelectedSlot]    = subMuted.map(arr => Array.isArray(arr) ? arr.slice() : []);
+  // 強弱：全部「標準」なら空配列で保存（データを軽く保ち、古い形と同じ見た目にする）
+  const _anyVel = beatVel.some(v => v) || subVel.some(r => Array.isArray(r) && r.some(v => v));
+  metroBeatVelArr[metroSelectedSlot]     = _anyVel ? beatVel.slice() : [];
+  metroSubVelArr[metroSelectedSlot]      = _anyVel ? subVel.map(arr => Array.isArray(arr) ? arr.slice() : []) : [];
   // スロットボタン表示を更新
   const bpmLbl = document.getElementById('mslot-bpm-' + metroSelectedSlot);
   if (bpmLbl) {
@@ -3179,6 +3324,8 @@ function duplicateMetroSlot(i) {
     metroShowPickArr[j]  = metroShowPickArr[j-1];
     metroBeatMutedArr[j] = Array.isArray(metroBeatMutedArr[j-1]) ? metroBeatMutedArr[j-1].slice() : [];
     metroSubMutedArr[j]  = Array.isArray(metroSubMutedArr[j-1]) ? metroSubMutedArr[j-1].map(r => Array.isArray(r) ? r.slice() : []) : [];
+    metroBeatVelArr[j]   = _sanVelRow(metroBeatVelArr[j-1]);
+    metroSubVelArr[j]    = _sanSubVelRows(metroSubVelArr[j-1]);
   }
   metroSlots[i+1]        = metroSlots[i];
   metroNames[i+1]        = metroNames[i];
@@ -3191,6 +3338,8 @@ function duplicateMetroSlot(i) {
   metroShowPickArr[i+1]  = metroShowPickArr[i];
   metroBeatMutedArr[i+1] = Array.isArray(metroBeatMutedArr[i]) ? metroBeatMutedArr[i].slice() : [];
   metroSubMutedArr[i+1]  = Array.isArray(metroSubMutedArr[i]) ? metroSubMutedArr[i].map(r => Array.isArray(r) ? r.slice() : []) : [];
+  metroBeatVelArr[i+1]   = _sanVelRow(metroBeatVelArr[i]);
+  metroSubVelArr[i+1]    = _sanSubVelRows(metroSubVelArr[i]);
   if (metroSelectedSlot > i) metroSelectedSlot++;
   saveMetroSetlist();
   renderMetroSlots();
@@ -3222,6 +3371,8 @@ function clearSelectedMetroSlot() {
   metroShowPickArr[i]  = false;
   metroBeatMutedArr[i] = [];
   metroSubMutedArr[i]  = [];
+  metroBeatVelArr[i]   = [];
+  metroSubVelArr[i]    = [];
   saveMetroSetlist();
   renderMetroSlots();
   applyMetroSlot(i);
@@ -3245,6 +3396,8 @@ function deleteSelectedMetroSlot() {
     metroShowPickArr[j]  = metroShowPickArr[j+1];
     metroBeatMutedArr[j] = Array.isArray(metroBeatMutedArr[j+1]) ? metroBeatMutedArr[j+1].slice() : [];
     metroSubMutedArr[j]  = Array.isArray(metroSubMutedArr[j+1]) ? metroSubMutedArr[j+1].map(r => Array.isArray(r) ? r.slice() : []) : [];
+    metroBeatVelArr[j]   = _sanVelRow(metroBeatVelArr[j+1]);
+    metroSubVelArr[j]    = _sanSubVelRows(metroSubVelArr[j+1]);
   }
   metroSlots[last]        = null;
   metroNames[last]        = '';
@@ -3257,6 +3410,8 @@ function deleteSelectedMetroSlot() {
   metroShowPickArr[last]  = false;
   metroBeatMutedArr[last] = [];
   metroSubMutedArr[last]  = [];
+  metroBeatVelArr[last]   = [];
+  metroSubVelArr[last]    = [];
   if (metroSelectedSlot >= metroSlotCount - 1) metroSelectedSlot = Math.max(0, metroSlotCount - 2);
   saveMetroSetlist();
   renderMetroSlots();
@@ -3283,6 +3438,8 @@ function resetMetroSetlist() {
   metroShowPickArr  = Array(48).fill(false);
   metroBeatMutedArr = Array(48).fill(null).map(() => []);
   metroSubMutedArr  = Array(48).fill(null).map(() => []);
+  metroBeatVelArr   = Array(48).fill(null).map(() => []);
+  metroSubVelArr    = Array(48).fill(null).map(() => []);
   // autoSaveMetroSlot がリセット直後の配列に現在の設定を書き戻してしまわないようガード
   // （ガードなしだと選択中だったスロットだけデータが残る）。All Accentの既定はON。
   _applyingSlot = true;
@@ -3348,6 +3505,8 @@ function _resetSetlistArrays() {
   metroShowPickArr  = Array(48).fill(false);
   metroBeatMutedArr = Array(48).fill(null).map(() => []);
   metroSubMutedArr  = Array(48).fill(null).map(() => []);
+  metroBeatVelArr   = Array(48).fill(null).map(() => []);
+  metroSubVelArr    = Array(48).fill(null).map(() => []);
   metroSelectedSlot = 0;
   metroSlotCount    = 12;
 }
@@ -3513,7 +3672,8 @@ function saveMetroSetlistFileJson() {
     shuffleRatios: metroShuffleArr, sounds: metroSoundsArr,
     allAccentArr: metroAllAccentArr, showPickArr: metroShowPickArr,
     slotCount: metroSlotCount,
-    beatMuted: metroBeatMutedArr, subMuted: metroSubMutedArr
+    beatMuted: metroBeatMutedArr, subMuted: metroSubMutedArr,
+    beatVel: metroBeatVelArr, subVel: metroSubVelArr
   };
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
@@ -3527,7 +3687,7 @@ function saveMetroSetlistFileJson() {
 
 function saveMetroSetlistFileCsv() {
   const name = document.getElementById('metro-setlist-name')?.value || '';
-  const rows = ['スロット,曲名,BPM,拍子,グルーブ,サウンド,全アクセント,ピック表示,ビートミュート,サブミュート,シャッフル比率'];
+  const rows = ['スロット,曲名,BPM,拍子,グルーブ,サウンド,全アクセント,ピック表示,ビートミュート,サブミュート,シャッフル比率,ビート強弱,サブ強弱'];
   for (let i = 0; i < metroSlotCount; i++) {
     const bpmVal  = metroSlots[i] !== null ? metroSlots[i] : '';
     const slotName = '"' + (metroNames[i] || '').replace(/"/g, '""') + '"';
@@ -3544,7 +3704,12 @@ function saveMetroSetlistFileCsv() {
     const smStr = (Array.isArray(sm) && sm.some(arr => Array.isArray(arr) && arr.some(v => v))) ? '"' + JSON.stringify(sm).replace(/"/g, '""') + '"' : '';
     // シャッフル比率は shuffle 系グルーブの時だけ意味を持つが、常に書き出しておく（標準67）
     const sr = metroShuffleArr[i] || 67;
-    rows.push(`${i+1},${slotName},${bpmVal},${timeSig},${groove},${sound},${aa},${sp},${bmStr},${smStr},${sr}`);
+    // 強弱（0=標準 1=中 2=弱）。全部「標準」なら空欄
+    const bv = metroBeatVelArr[i];
+    const bvStr = (Array.isArray(bv) && bv.some(v => v)) ? '"' + JSON.stringify(bv).replace(/"/g, '""') + '"' : '';
+    const sv = metroSubVelArr[i];
+    const svStr = (Array.isArray(sv) && sv.some(arr => Array.isArray(arr) && arr.some(v => v))) ? '"' + JSON.stringify(sv).replace(/"/g, '""') + '"' : '';
+    rows.push(`${i+1},${slotName},${bpmVal},${timeSig},${groove},${sound},${aa},${sp},${bmStr},${smStr},${sr},${bvStr},${svStr}`);
   }
   const blob = new Blob(['﻿' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
@@ -3585,6 +3750,8 @@ function loadMetroSetlistFileCsv(text) {
   metroShowPickArr  = Array(48).fill(false);
   metroBeatMutedArr = Array(48).fill(null).map(()=>[]);
   metroSubMutedArr  = Array(48).fill(null).map(()=>[]);
+  metroBeatVelArr   = Array(48).fill(null).map(()=>[]);
+  metroSubVelArr    = Array(48).fill(null).map(()=>[]);
   let maxSlot = 0;
   for (let li = 1; li < lines.length; li++) {
     const c = _parseCsvLine(lines[li]);
@@ -3600,7 +3767,7 @@ function loadMetroSetlistFileCsv(text) {
     const gr = (c[4] || '').trim();
     metroGroovesArr[idx] = ['normal','eighth','sixteenth','shuffle','sixteenth-shuffle'].includes(gr) ? gr : 'normal';
     const snd = (c[5] || '').trim();
-    metroSoundsArr[idx]  = ['beep','wood','hihat','voice','snare'].includes(snd) ? snd : 'beep';
+    metroSoundsArr[idx]  = ['beep','wood','hihat','voice','snare','drum'].includes(snd) ? snd : 'beep';
     if (c.length > 6) metroAllAccentArr[idx] = (c[6] || '').trim() === '1';
     if (c.length > 7) metroShowPickArr[idx]  = (c[7] || '').trim() === '1';
     if (c.length > 8 && (c[8] || '').trim()) {
@@ -3613,6 +3780,13 @@ function loadMetroSetlistFileCsv(text) {
     if (c.length > 10 && (c[10] || '').trim()) {
       const srv = parseInt(c[10]);
       if (!isNaN(srv) && srv >= 51 && srv <= 80) metroShuffleArr[idx] = srv;
+    }
+    // 強弱（列を持たない旧CSVでは全部「標準」）
+    if (c.length > 11 && (c[11] || '').trim()) {
+      try { metroBeatVelArr[idx] = _sanVelRow(JSON.parse(c[11].trim())); } catch(e) {}
+    }
+    if (c.length > 12 && (c[12] || '').trim()) {
+      try { metroSubVelArr[idx] = _sanSubVelRows(JSON.parse(c[12].trim())); } catch(e) {}
     }
     if (idx + 1 > maxSlot) maxSlot = idx + 1;
   }
@@ -3656,11 +3830,13 @@ function loadMetroSetlistFile(event) {
         metroShowPickArr  = Array(48).fill(false);
         metroBeatMutedArr = Array(48).fill(null).map(()=>[]);
         metroSubMutedArr  = Array(48).fill(null).map(()=>[]);
+        metroBeatVelArr   = Array(48).fill(null).map(()=>[]);
+        metroSubVelArr    = Array(48).fill(null).map(()=>[]);
         // 各値は種類・範囲を検証してから採用（CSV読込・共有URLと同じ方針）。
         // 手編集で壊れたファイルの不正値が素通りすると、存在しない音色で
         // メトロノームが無音化するなど「故障に見える」状態になるため
         const _VALID_GROOVES = ['normal','eighth','sixteenth','shuffle','sixteenth-shuffle'];
-        const _VALID_SOUNDS  = ['beep','wood','hihat','voice','snare'];
+        const _VALID_SOUNDS  = ['beep','wood','hihat','voice','snare','drum'];
         if (Array.isArray(data.slots))        data.slots.forEach((v,i)=>{ if(i<n){ const bv=Number(v); if(Number.isFinite(bv)&&bv>=30&&bv<=240) metroSlots[i]=bv; } });
         if (Array.isArray(data.names))        data.names.forEach((v,i)=>{ if(i<n) metroNames[i]=(typeof v==='string'?v:'').slice(0,40); });
         if (Array.isArray(data.beats))        data.beats.forEach((v,i)=>{ if(i<n){ const b=Number(v); metroBeatsArr[i]=(Number.isFinite(b)&&b>=1&&b<=16)?Math.round(b):4; } });
@@ -3672,6 +3848,8 @@ function loadMetroSetlistFile(event) {
         if (Array.isArray(data.showPickArr))  data.showPickArr.forEach((v,i)=>{ if(i<n) metroShowPickArr[i]=!!v; });
         if (Array.isArray(data.beatMuted))    data.beatMuted.forEach((v,i)=>{ if(i<n) metroBeatMutedArr[i]=Array.isArray(v)?v.slice(0,16).map(x=>!!x):[]; });
         if (Array.isArray(data.subMuted))     data.subMuted.forEach((v,i)=>{ if(i<n) metroSubMutedArr[i]=Array.isArray(v)?v.slice(0,16).map(r=>Array.isArray(r)?r.slice(0,3).map(x=>!!x):[]):[]; });
+        if (Array.isArray(data.beatVel))      data.beatVel.forEach((v,i)=>{ if(i<n) metroBeatVelArr[i]=_sanVelRow(v); });
+        if (Array.isArray(data.subVel))       data.subVel.forEach((v,i)=>{ if(i<n) metroSubVelArr[i]=_sanSubVelRows(v); });
         if (data.name) { const ni = document.getElementById('metro-setlist-name'); if(ni) ni.value=data.name; }
         metroSelectedSlot = 0;
         saveMetroSetlist();
@@ -3743,6 +3921,10 @@ function encodeSetlistForUrl() {
     if (Array.isArray(bm) && bm.some(v => v)) slot.bm = bm;
     const sm = metroSubMutedArr[i];
     if (Array.isArray(sm) && sm.some(arr => Array.isArray(arr) && arr.some(v => v))) slot.sm = sm;
+    const bv = metroBeatVelArr[i];
+    if (Array.isArray(bv) && bv.some(v => v)) slot.bv = bv;
+    const sv = metroSubVelArr[i];
+    if (Array.isArray(sv) && sv.some(arr => Array.isArray(arr) && arr.some(v => v))) slot.sv = sv;
     data.s.push(slot);
   }
   const json = JSON.stringify(data);
@@ -3773,6 +3955,8 @@ function decodeSetlistFromHash() {
     metroShuffleArr    = Array(48).fill(67);
     metroBeatMutedArr  = Array(48).fill(null).map(() => []);
     metroSubMutedArr   = Array(48).fill(null).map(() => []);
+    metroBeatVelArr    = Array(48).fill(null).map(() => []);
+    metroSubVelArr     = Array(48).fill(null).map(() => []);
     metroAllAccentArr  = Array(48).fill(true); // 未使用スロットの既定はON（アプリ既定・JSON/CSV読込と統一）
     metroShowPickArr   = Array(48).fill(false);
     metroSlotCount     = [12,24,36,48].includes(data.c) ? data.c : 12;
@@ -3788,13 +3972,15 @@ function decodeSetlistFromHash() {
       metroBeatsArr[idx]     = (Number.isFinite(btv) && btv >= 1 && btv <= 16) ? Math.round(btv) : 4;
       metroIs8thBaseArr[idx] = !!slot['8'];
       metroGroovesArr[idx]   = ['normal','eighth','sixteenth','shuffle','sixteenth-shuffle'].includes(slot.g) ? slot.g : 'normal';
-      metroSoundsArr[idx]    = ['beep','wood','hihat','voice','snare'].includes(slot.sn) ? slot.sn : 'beep';
+      metroSoundsArr[idx]    = ['beep','wood','hihat','voice','snare','drum'].includes(slot.sn) ? slot.sn : 'beep';
       metroAllAccentArr[idx] = !!slot.aa;
       metroShowPickArr[idx]  = !!slot.sp;
       const srv = Number(slot.sr);
       metroShuffleArr[idx]   = (Number.isFinite(srv) && srv >= 51 && srv <= 80) ? Math.round(srv) : 67;
       if (Array.isArray(slot.bm)) metroBeatMutedArr[idx] = slot.bm.slice(0, 16).map(v => !!v);
       if (Array.isArray(slot.sm)) metroSubMutedArr[idx]  = slot.sm.slice(0, 16).map(r => Array.isArray(r) ? r.slice(0, 3).map(v => !!v) : []);
+      if (Array.isArray(slot.bv)) metroBeatVelArr[idx]   = _sanVelRow(slot.bv);
+      if (Array.isArray(slot.sv)) metroSubVelArr[idx]    = _sanSubVelRows(slot.sv);
     });
 
     const nameEl = document.getElementById('metro-setlist-name');
@@ -3936,7 +4122,8 @@ function toggleGap() {
     _gapPending = false;
     _setGapBtnOff();
   } else {
-    // OFF → ON
+    // OFF → ON（ランダムクリックとは同時に使わない）
+    if (randEnabled) toggleRand();
     if (metronomeRunning) {
       // 再生中は次の小節頭まで待機
       _gapPending = true;
@@ -3962,6 +4149,53 @@ function setGapMute(val) {
   const el = document.getElementById('gap-mute-val');
   if (el) el.textContent = gapMuteBars;
   if (metronomeRunning && gapEnabled) _gapBeatTotal = 0;
+}
+
+// ===== ランダムクリック =====
+function toggleRand() {
+  randEnabled = !randEnabled;
+  if (randEnabled && (gapEnabled || _gapPending)) toggleGap(); // ギャップは止める
+  _randRun = 0;
+  // 再生中にONにした時は「最初の1小節は必ず鳴らす」を適用しない（すでにテンポはつかめている）
+  _randBeatTotal = metronomeRunning ? beats : 0;
+  const btn = document.getElementById('rand-toggle-btn');
+  if (!btn) return;
+  if (randEnabled) {
+    btn.textContent = 'ON';
+    btn.style.background = 'linear-gradient(to bottom,#16a085,#117864)';
+    btn.style.color = '#fff';
+    btn.style.borderColor = '#117864';
+    btn.style.boxShadow = '0 2px 0 #0b5345';
+  } else {
+    btn.textContent = 'OFF';
+    btn.style.background = 'linear-gradient(to bottom,#f7f8fa,#e0e3ea)';
+    btn.style.color = '#777';
+    btn.style.borderColor = '#c8ccd6';
+    btn.style.boxShadow = '0 2px 0 #b8bcc8';
+  }
+}
+
+function setRandRate(val) {
+  randRate = Math.max(10, Math.min(90, val));
+  const el = document.getElementById('rand-rate-val');
+  if (el) el.textContent = randRate + '%';
+}
+
+function setRandMaxRun(val) {
+  randMaxRun = Math.max(1, Math.min(4, val));
+  const el = document.getElementById('rand-run-val');
+  if (el) el.textContent = randMaxRun;
+}
+
+// この拍を消すかを決める（1拍に1回だけ呼ぶ）
+function _randDecideSilent() {
+  if (!randEnabled) return false;
+  const first = _randBeatTotal < beats; // 最初の1小節は必ず鳴らす
+  _randBeatTotal++;
+  if (first || _randRun >= randMaxRun) { _randRun = 0; return false; }
+  if (Math.random() * 100 < randRate) { _randRun++; return true; }
+  _randRun = 0;
+  return false;
 }
 
 // ===== PROGRESSIVE TEMPO =====
@@ -4150,14 +4384,76 @@ function getAudioCtx() {
     masterGain.gain.value = 2.8;
     muteGain = audioCtx.createGain();
     muteGain.gain.value = 1;
+    volGain = audioCtx.createGain();
+    volGain.gain.value = volumeToGain(masterVolume);
     comp.connect(masterGain);
     masterGain.connect(muteGain);
-    muteGain.connect(audioCtx.destination);
+    muteGain.connect(volGain);
+    volGain.connect(audioCtx.destination);
     masterOut = comp;
     uncompressedOut = masterGain;
+    // 強弱（中・弱）用に、同じ設定のコンプレッサーをもう2本用意し、その「後ろ」で音量を下げる。
+    // （1本のコンプレッサーの前で音量を下げても、コンプが音量をそろえてしまい差がほぼ消えるため）
+    masterOutVel = [comp];
+    for (let lv = 1; lv <= 2; lv++) {
+      const c2 = audioCtx.createDynamicsCompressor();
+      c2.threshold.value = -18; c2.knee.value = 3; c2.ratio.value = 20;
+      c2.attack.value = 0.001; c2.release.value = 0.1;
+      const g2 = audioCtx.createGain();
+      g2.gain.value = VEL_MUL[lv];
+      c2.connect(g2); g2.connect(masterGain);
+      masterOutVel.push(c2);
+    }
   }
   return audioCtx;
 }
+
+// ===== マスごとの強弱（0=標準 1=中 2=弱） =====
+const VEL_MUL = [1, 0.42, 0.16];  // 標準・中・弱の音量倍率
+let masterOutVel = null;           // [標準, 中, 弱] それぞれのコンプレッサー入口
+let beatVel = [];                  // 拍ごとの強弱
+let subVel  = [];                  // 細分割ごとの強弱 [拍][j]
+function velOut(lv) { getAudioCtx(); return masterOutVel[lv] || masterOut; }
+
+// ===== マスターボリューム（アプリ全体で記憶。曲ごとのスロットには入れない） =====
+// 最終段の volGain で全部の音（ギャップ・拍カウント・ドラム含む）に一律で効く。
+// 耳の感じ方に合わせて2乗カーブ（50% ≒ 約-12dB）。
+let volGain = null;
+let masterVolume = (() => {
+  const v = parseInt(localStorage.getItem('tsg_masterVol'), 10);
+  return Number.isFinite(v) ? Math.max(0, Math.min(100, v)) : 100;
+})();
+function volumeToGain(v) { const x = v / 100; return x * x; }
+function setMasterVolume(v) {
+  masterVolume = Math.max(0, Math.min(100, Math.round(v)));
+  localStorage.setItem('tsg_masterVol', String(masterVolume));
+  if (audioCtx && volGain) volGain.gain.setTargetAtTime(volumeToGain(masterVolume), audioCtx.currentTime, 0.02);
+  renderVolumeUI();
+}
+function renderVolumeUI() {
+  const s = document.getElementById('vol-slider');
+  if (s && +s.value !== masterVolume) s.value = masterVolume;
+  const t = masterVolume + '%';
+  const a = document.getElementById('vol-btn-val'); if (a) a.textContent = t;
+  const b = document.getElementById('vol-pop-val'); if (b) b.textContent = t;
+  const icon = document.querySelector('#vol-btn .vol-icon');
+  if (icon) icon.textContent = masterVolume === 0 ? '🔇' : (masterVolume < 50 ? '🔉' : '🔊');
+}
+function toggleVolPop(e) {
+  if (e) e.stopPropagation();
+  const pop = document.getElementById('vol-pop');
+  const open = !pop.classList.contains('open');
+  pop.classList.toggle('open', open);
+  document.getElementById('vol-btn').classList.toggle('open', open);
+}
+document.addEventListener('click', () => {
+  const pop = document.getElementById('vol-pop');
+  if (pop && pop.classList.contains('open')) {
+    pop.classList.remove('open');
+    document.getElementById('vol-btn').classList.remove('open');
+  }
+});
+renderVolumeUI();
 
 function toggleMute() {
   getAudioCtx();
@@ -4362,12 +4658,12 @@ function renderScoreView() {
 
 function setMetroSound(val) {
   currentSound = val;
-  ['beep','wood','hihat','voice','snare'].forEach(s => {
+  ['beep','wood','hihat','voice','snare','drum'].forEach(s => {
     const b = document.getElementById('metro-sound-' + s);
     if (b) b.classList.toggle('selected', s === val);
   });
   if (val === 'voice' && !voiceLoaded) loadVoiceBuffers();
-  if (val === 'snare' && !snareLoaded) loadSnareBuffer();
+  if ((val === 'snare' || val === 'drum') && !snareLoaded) loadSnareBuffer();
   autoSaveMetroSlot();
 }
 
@@ -4494,9 +4790,60 @@ function getSubsPerBeat() {
 
 function resetMuteState() {
   beatMuted = new Array(beats).fill(false);
+  beatVel = new Array(beats).fill(0);
   const subs = getSubsPerBeat();
   subMuted = [];
-  for (let i = 0; i < beats; i++) subMuted.push(new Array(subs).fill(false));
+  subVel = [];
+  for (let i = 0; i < beats; i++) {
+    subMuted.push(new Array(subs).fill(false));
+    subVel.push(new Array(subs).fill(0));
+  }
+}
+
+// 長押しで強弱を「標準→中→弱→標準」と切り替える（タップはこれまでどおりON/OFF）
+function cycleBeatVel(i) {
+  beatVel[i] = ((beatVel[i] || 0) + 1) % 3;
+  _applyVelClass(document.getElementById('bdot-' + i), beatVel[i]);
+  _showVelToast(beatVel[i]);
+  autoSaveMetroSlot();
+}
+function cycleSubVel(i, j) {
+  if (!Array.isArray(subVel[i])) subVel[i] = [];
+  subVel[i][j] = ((subVel[i][j] || 0) + 1) % 3;
+  _applyVelClass(document.getElementById('sdot-' + i + '-' + j), subVel[i][j]);
+  _showVelToast(subVel[i][j]);
+  autoSaveMetroSlot();
+}
+function _applyVelClass(el, lv) {
+  if (!el) return;
+  el.classList.toggle('vel-mid', lv === 1);
+  el.classList.toggle('vel-soft', lv === 2);
+}
+function _showVelToast(lv) {
+  showToast(['強弱：標準', '強弱：中（少し小さく）', '強弱：弱（小さく）'][lv] || '');
+}
+// ドットに「タップ＝ON/OFF、長押し＝強弱」を付ける。
+// 長押しが成立したら直後のクリック（指を離した時のタップ扱い）を1回だけ無視する。
+// 指が動いたら（BPMを変えるスライドなど）長押しは取り消す。
+function _attachDotPress(el, onTap, onLong) {
+  let timer = null, sx = 0, sy = 0, longDone = false;
+  const cancel = () => { if (timer) { clearTimeout(timer); timer = null; } };
+  el.addEventListener('pointerdown', e => {
+    longDone = false; sx = e.clientX; sy = e.clientY;
+    cancel();
+    timer = setTimeout(() => { timer = null; longDone = true; onLong(); }, 450);
+  });
+  el.addEventListener('pointermove', e => {
+    if (timer && (Math.abs(e.clientX - sx) > 10 || Math.abs(e.clientY - sy) > 10)) cancel();
+  });
+  el.addEventListener('pointerup', cancel);
+  el.addEventListener('pointerleave', cancel);
+  el.addEventListener('pointercancel', cancel);
+  el.addEventListener('contextmenu', e => e.preventDefault());
+  el.addEventListener('click', e => {
+    if (longDone) { longDone = false; e.preventDefault(); return; }
+    onTap();
+  });
 }
 
 function toggleBeatMute(i) {
@@ -4527,7 +4874,8 @@ function renderBeatDots() {
     const d = document.createElement('div');
     d.className = 'beat-dot' + (i === 0 ? ' accent' : '') + (beatMuted[i] ? ' muted' : '');
     d.id = 'bdot-' + i;
-    d.onclick = () => toggleBeatMute(i);
+    _applyVelClass(d, beatVel[i] || 0);
+    _attachDotPress(d, () => toggleBeatMute(i), () => cycleBeatVel(i));
     // ピック記号（常にダウン）
     const ps = document.createElement('span');
     ps.className = 'pick-sym';
@@ -4544,7 +4892,8 @@ function renderBeatDots() {
       const s = document.createElement('div');
       s.className = 'beat-sub-dot' + (subMuted[i] && subMuted[i][j] ? ' muted' : '');
       s.id = 'sdot-' + i + '-' + j;
-      s.onclick = () => toggleSubMute(i, j);
+      _applyVelClass(s, (subVel[i] && subVel[i][j]) || 0);
+      _attachDotPress(s, () => toggleSubMute(i, j), () => cycleSubVel(i, j));
       // ピック記号（方向はgrooveによる）
       const sp = document.createElement('span');
       sp.className = 'pick-sym';
@@ -4567,10 +4916,88 @@ function makeNoise(ctx, duration) {
   return src;
 }
 
-function scheduleNote(time, isAccent, beatIdx = 0) {
+// ===== ドラム（グルーブに合わせた基本ビートを自動で鳴らす） =====
+// 拍：キックとスネアを交互（1・3拍＝キック、2・4拍＝スネア）＋毎拍ハイハット。
+// 6/8は1拍目キック・4拍目スネア、7/8は2+2+3のまとまり（1・5拍目キック、3・6拍目スネア）。
+// 細分割：ハイハットで刻む。キックは音ファイルを使わずに作る（PWAのキャッシュ追加が不要）。
+// どれもコンプレッサーを通さない道（uncompressedOut）に流し、強弱の差をそのまま残す。
+function _drumRole(beatIdx) {
+  if (is8thBase && beats === 6) return beatIdx === 0 ? 'kick' : beatIdx === 3 ? 'snare' : 'hat';
+  if (is8thBase && beats === 7) return (beatIdx === 0 || beatIdx === 4) ? 'kick' : (beatIdx === 2 || beatIdx === 5) ? 'snare' : 'hat';
+  if (beats === 1) return 'kick';
+  if (beats === 3) return beatIdx === 0 ? 'kick' : 'snare';
+  return (beatIdx % 2 === 0) ? 'kick' : 'snare';
+}
+function _drumKick(ctx, out, time, vm) {
+  const osc = ctx.createOscillator();
+  const g = ctx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(140, time);
+  osc.frequency.exponentialRampToValueAtTime(48, time + 0.11);
+  g.gain.setValueAtTime(0.0001, time);
+  g.gain.linearRampToValueAtTime(0.8 * vm, time + 0.004);
+  g.gain.exponentialRampToValueAtTime(0.001, time + 0.32);
+  osc.connect(g); g.connect(out);
+  osc.start(time); osc.stop(time + 0.34);
+  // アタックの「カツッ」（小さいスピーカーでも聞こえるように）
+  const click = makeNoise(ctx, 0.012);
+  const lp = ctx.createBiquadFilter();
+  lp.type = 'lowpass'; lp.frequency.value = 3000;
+  const cg = ctx.createGain();
+  cg.gain.setValueAtTime(0.25 * vm, time);
+  cg.gain.exponentialRampToValueAtTime(0.001, time + 0.01);
+  click.connect(lp); lp.connect(cg); cg.connect(out);
+  click.start(time); click.stop(time + 0.012);
+}
+function _drumSnare(ctx, out, time, vm) {
+  if (snareBuffer) {
+    const src = ctx.createBufferSource();
+    src.buffer = snareBuffer;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.75 * vm, time);
+    g.gain.setValueAtTime(0.75 * vm, time + 0.22);
+    g.gain.exponentialRampToValueAtTime(0.001, time + 0.42);
+    src.connect(g); g.connect(out);
+    src.start(time); src.stop(time + 0.43);
+  } else {
+    // 音ファイルの読み込み前はノイズで代用
+    const n = makeNoise(ctx, 0.2);
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass'; bp.frequency.value = 2200; bp.Q.value = 0.8;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.6 * vm, time);
+    g.gain.exponentialRampToValueAtTime(0.001, time + 0.18);
+    n.connect(bp); bp.connect(g); g.connect(out);
+    n.start(time); n.stop(time + 0.2);
+  }
+}
+function _drumHat(ctx, out, time, vol) {
+  const n = makeNoise(ctx, 0.06);
+  const hp = ctx.createBiquadFilter();
+  hp.type = 'highpass'; hp.frequency.value = 7500;
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(vol, time);
+  g.gain.exponentialRampToValueAtTime(0.001, time + 0.045);
+  n.connect(hp); hp.connect(g); g.connect(out);
+  n.start(time); n.stop(time + 0.06);
+}
+// subIdx = -1 は拍の頭、0以上は細分割
+function scheduleDrum(time, beatIdx, subIdx, vm, isAccent) {
+  const ctx = getAudioCtx();
+  const out = uncompressedOut || masterOut;
+  if (subIdx >= 0) { _drumHat(ctx, out, time, 0.2 * vm); return; }
+  const role = _drumRole(beatIdx);
+  if (role === 'kick') _drumKick(ctx, out, time, vm);
+  else if (role === 'snare') _drumSnare(ctx, out, time, vm);
+  _drumHat(ctx, out, time, 0.22 * vm);
+}
+
+function scheduleNote(time, isAccent, beatIdx = 0, vel = 0) {
   if (allAccent) isAccent = true;
   const ctx = getAudioCtx();
-  const out = masterOut;
+  const out = velOut(vel);          // 強弱ごとのコンプレッサーへ（後ろで音量が下がる）
+  const vm = VEL_MUL[vel] || 1;     // コンプを通らない音（スネア・ドラム）用の倍率
+  if (currentSound === 'drum') { scheduleDrum(time, beatIdx, -1, vm, isAccent); return; }
 
   if (currentSound === 'beep') {
     const osc = ctx.createOscillator();
@@ -4631,7 +5058,7 @@ function scheduleNote(time, isAccent, beatIdx = 0) {
       const src = ctx.createBufferSource();
       src.buffer = snareBuffer;
       const g = ctx.createGain();
-      const vol = isAccent ? 0.9 : 0.7;
+      const vol = (isAccent ? 0.9 : 0.7) * vm;
       // 残響が長いサンプルなので早めにフェードアウトして尾を切る
       g.gain.setValueAtTime(vol, time);
       g.gain.setValueAtTime(vol, time + 0.30);
@@ -4644,10 +5071,13 @@ function scheduleNote(time, isAccent, beatIdx = 0) {
   }
 }
 
-function scheduleSubNote(time, beatIdx = 0) {
-  if (allAccent) { scheduleNote(time, true, beatIdx); return; }
+function scheduleSubNote(time, beatIdx = 0, vel = 0, subIdx = 0) {
   const ctx = getAudioCtx();
-  const out = masterOut;
+  const vm = VEL_MUL[vel] || 1;
+  // ドラムは細分割をハイハットで刻む（全アクセントでも同じ）
+  if (currentSound === 'drum') { scheduleDrum(time, beatIdx, subIdx, vm, false); return; }
+  if (allAccent) { scheduleNote(time, true, beatIdx, vel); return; }
+  const out = velOut(vel);
   if (currentSound === 'beep') {
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
@@ -4695,8 +5125,8 @@ function scheduleSubNote(time, beatIdx = 0) {
       const src = ctx.createBufferSource();
       src.buffer = snareBuffer;
       const g = ctx.createGain();
-      g.gain.setValueAtTime(0.3, time);
-      g.gain.setValueAtTime(0.3, time + 0.30);
+      g.gain.setValueAtTime(0.3 * vm, time);
+      g.gain.setValueAtTime(0.3 * vm, time + 0.30);
       g.gain.exponentialRampToValueAtTime(0.001, time + 0.55);
       src.connect(g); g.connect(uncompressedOut);
       src.start(time);
@@ -4739,6 +5169,8 @@ function scheduler() {
       }
       _gapBeatTotal++;
     }
+    // ランダムクリック：この拍（細分割ごと）を消すか。以降は gapSilent と同じ扱いにする
+    if (_randDecideSilent()) gapSilent = true;
 
     // Progressive Tempo: N小節ごとにBPMを上昇
     if (progEnabled && beat === 0) {
@@ -4779,7 +5211,7 @@ function scheduler() {
     // メインビートを鳴らすか
     const normalPlays = !gapSilent && !beatMuted[beat];
     if (normalPlays) {
-      scheduleNote(t, isAccent, beat);
+      scheduleNote(t, isAccent, beat, beatVel[beat] || 0);
     } else if (anchorHit) {
       // 本来この1拍目は鳴らない（ミュート or ギャップ無音）が、アンカーとして必ずアクセントで鳴らす。
       // normalPlays が false の時だけ通るので二重発音にはならない。
@@ -4789,25 +5221,27 @@ function scheduler() {
     // 細分割音（サブミュートチェック付き）
     if (!gapSilent) {
       const sm = subMuted[beat] || [];
+      const sv = subVel[beat] || [];
+      const sub = (j, at) => { if (!sm[j]) scheduleSubNote(at, beat, sv[j] || 0, j); };
       if (is8thBase) {
         // 6/8・7/8: 各拍（8分音符）の中間に16分音符サブ 1つ
         if (groove === 'sixteenth') {
-          if (!sm[0]) scheduleSubNote(t + interval / 2, beat);
+          sub(0, t + interval / 2);
         } else if (groove === 'sixteenth-shuffle') {
-          if (!sm[0]) scheduleSubNote(t + interval * shuffleRatio, beat);
+          sub(0, t + interval * shuffleRatio);
         }
       } else if (groove === 'eighth') {
-        if (!sm[0]) scheduleSubNote(t + interval / 2, beat);
+        sub(0, t + interval / 2);
       } else if (groove === 'shuffle') {
-        if (!sm[0]) scheduleSubNote(t + interval * shuffleRatio, beat);
+        sub(0, t + interval * shuffleRatio);
       } else if (groove === 'sixteenth') {
-        if (!sm[0]) scheduleSubNote(t + interval / 4, beat);
-        if (!sm[1]) scheduleSubNote(t + interval / 2, beat);
-        if (!sm[2]) scheduleSubNote(t + interval * 3 / 4, beat);
+        sub(0, t + interval / 4);
+        sub(1, t + interval / 2);
+        sub(2, t + interval * 3 / 4);
       } else if (groove === 'sixteenth-shuffle') {
-        if (!sm[0]) scheduleSubNote(t + interval / 2 * shuffleRatio, beat);
-        if (!sm[1]) scheduleSubNote(t + interval / 2, beat);
-        if (!sm[2]) scheduleSubNote(t + interval / 2 + interval / 2 * shuffleRatio, beat);
+        sub(0, t + interval / 2 * shuffleRatio);
+        sub(1, t + interval / 2);
+        sub(2, t + interval / 2 + interval / 2 * shuffleRatio);
       }
     }
 
@@ -4945,12 +5379,14 @@ function toggleMetronome() {
       clearTimeout(timerID); // 念のため既存のスケジューラを掃除（多重起動の保険）
       _metroRunId++;         // 新しい再生セッション開始（前回の残存予約を無効化）
       if (currentSound === 'voice' && !voiceLoaded) loadVoiceBuffers();
-      if (currentSound === 'snare' && !snareLoaded) loadSnareBuffer();
+      if ((currentSound === 'snare' || currentSound === 'drum') && !snareLoaded) loadSnareBuffer();
       nextNoteTime = ctx.currentTime + 0.05;
       currentBeat = 0;
       _gapBeatTotal = 0;
       _progBarCount = 0;
       _anchorBarCount = 0;
+      _randBeatTotal = 0;
+      _randRun = 0;
       if (progEnabled) updateProgBadge(bpm);
       scheduler();
       metronomeRunning = true;
