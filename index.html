@@ -4426,7 +4426,7 @@ let masterVolume = (() => {
 function volumeToGain(v) { const x = v / 100; return x * x; }
 function setMasterVolume(v) {
   masterVolume = Math.max(0, Math.min(100, Math.round(v)));
-  localStorage.setItem('tsg_masterVol', String(masterVolume));
+  lsSet('tsg_masterVol', String(masterVolume)); // 保存に失敗しても表示の更新は止めない
   if (audioCtx && volGain) volGain.gain.setTargetAtTime(volumeToGain(masterVolume), audioCtx.currentTime, 0.02);
   renderVolumeUI();
 }
@@ -4830,6 +4830,7 @@ function _attachDotPress(el, onTap, onLong) {
   const cancel = () => { if (timer) { clearTimeout(timer); timer = null; } };
   el.addEventListener('pointerdown', e => {
     longDone = false; sx = e.clientX; sy = e.clientY;
+    if (e.button !== 0) return; // 右クリックなどでは長押しにしない（タッチ・ペンは0）
     cancel();
     timer = setTimeout(() => { timer = null; longDone = true; onLong(); }, 450);
   });
@@ -4935,7 +4936,8 @@ function _drumKick(ctx, out, time, vm) {
   osc.frequency.setValueAtTime(140, time);
   osc.frequency.exponentialRampToValueAtTime(48, time + 0.11);
   g.gain.setValueAtTime(0.0001, time);
-  g.gain.linearRampToValueAtTime(0.8 * vm, time + 0.004);
+  // 低いサイン波は限度を超えると「ブー」と割れやすいので、他の音色の頂点（約1.3〜1.8）に合わせて控えめに
+  g.gain.linearRampToValueAtTime(0.55 * vm, time + 0.004);
   g.gain.exponentialRampToValueAtTime(0.001, time + 0.32);
   osc.connect(g); g.connect(out);
   osc.start(time); osc.stop(time + 0.34);
