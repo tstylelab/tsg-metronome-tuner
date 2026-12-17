@@ -1304,6 +1304,30 @@
   .preset-card { display: block; width: 100%; text-align: left; background: #fff; border: 1.5px solid #e0e3ea; border-radius: 10px; padding: 9px 11px; margin-bottom: 7px; cursor: pointer; font-family: inherit; }
   .preset-card:active { background: #f4f7fb; border-color: #9fb3cc; }
   .pc-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .pc-right { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .pc-share {
+    display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 22px; border-radius: 6px;
+    color: #8a909b; border: 1px solid transparent; cursor: pointer;
+  }
+  .pc-share:hover { color: #1a1a2e; border-color: #dfe2e8; background: #fff; }
+  .pc-share:focus-visible { outline: 2px solid #2980b9; outline-offset: 1px; }
+  .drill-share-box { max-width: 340px; text-align: center; }
+  .drill-share-kicker { font-family: 'Oswald', sans-serif; font-size: 0.7rem; letter-spacing: 0.18em; color: #8a909b; margin-top: 2px; }
+  .drill-share-name { font-size: 1.05rem; font-weight: 800; color: #1a1a2e; margin: 4px 0 8px; line-height: 1.35; }
+  .drill-share-lead { font-size: 0.76rem; color: #666; line-height: 1.6; margin: 0 0 12px; }
+  .drill-share-qr { width: 168px; height: 168px; margin: 0 auto 12px; display: flex; align-items: center; justify-content: center; }
+  .drill-share-qr img, .drill-share-qr canvas { width: 168px !important; height: 168px !important; }
+  .drill-share-urlrow { display: flex; gap: 6px; margin-bottom: 8px; }
+  .drill-share-urlrow input {
+    flex: 1; min-width: 0; padding: 8px 10px; border: 1px solid #dfe2e8; border-radius: 7px; font-size: 0.74rem; color: #444; background: #f7f8fa; outline: none;
+  }
+  .drill-share-copy { padding: 8px 14px; background: #1a1a2e; color: #fff; border: none; border-radius: 7px; font-size: 0.78rem; font-weight: 700; cursor: pointer; font-family: inherit; }
+  .drill-share-save {
+    width: 100%; padding: 9px 10px; background: transparent; border: 1px solid #dfe2e8; border-radius: 7px;
+    font-size: 0.78rem; font-weight: 700; color: #3a4a62; cursor: pointer; font-family: inherit;
+  }
+  .drill-share-save:hover { border-color: #b8bcc8; background: #fafbfc; }
+  .drill-share-msg { font-size: 0.76rem; color: #27ae60; margin: 8px 0 0; }
   .pc-name { font-size: 0.9rem; font-weight: 700; color: #1a1a2e; letter-spacing: 0.02em; }
   .pc-dots { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 7px; margin: 6px 0 4px; }
   .pd-g { display: inline-flex; align-items: center; gap: 2px; }
@@ -2266,6 +2290,10 @@
         <div class="tip-title">一覧のカードに「何の練習か」と「コツ」が書いてあります</div>
         <div class="tip-desc">設定はいま選んでいる曲に入ります。気に入ったらBPMなどを自分用に変えてそのまま使えます。読み込んだ直後は画面の下に「元に戻す」が数秒出るので、前の設定に戻したいときはそこを押してください。</div>
       </div>
+      <div class="tip-item">
+        <div class="tip-title">🔗 練習ごとのリンク・QRを、教材やLINEで渡せます</div>
+        <div class="tip-desc">カード右上の🔗を押すと、その練習のリンクとQRが出ます。開いた人のメトロノームでは、その練習が<b>空いている曲</b>に入ります（今ある曲は上書きしません）。「QRを画像で保存」で、プリントに貼れる画像にもできます。</div>
+      </div>
     </div>
 
     <div class="modal-section">
@@ -2406,6 +2434,22 @@
 </div>
 
 <!-- ===== SHARE MODAL ===== -->
+<div class="modal-overlay" id="drill-share-modal" onclick="if(event.target===this)closeDrillShare()">
+  <div class="modal-box drill-share-box">
+    <button class="modal-close" onclick="closeDrillShare()" aria-label="閉じる">×</button>
+    <div class="drill-share-kicker">RHYTHM DRILLS</div>
+    <div class="drill-share-name" id="drill-share-name"></div>
+    <p class="drill-share-lead">このリンクやQRを開くと、この練習がメトロノームの空いている曲に入ります。教材やLINEにどうぞ。</p>
+    <div class="drill-share-qr" id="drill-share-qr"></div>
+    <div class="drill-share-urlrow">
+      <input type="text" id="drill-share-url" readonly aria-label="この練習のリンク">
+      <button type="button" class="drill-share-copy" onclick="copyDrillShareUrl()">コピー</button>
+    </div>
+    <button type="button" class="drill-share-save" id="drill-share-save" onclick="saveDrillQrImage()">QRを画像で保存（教材に貼る用）</button>
+    <p class="drill-share-msg" id="drill-share-msg" hidden></p>
+  </div>
+</div>
+
 <div class="modal-overlay" id="share-modal" onclick="if(event.target===this)closeShareModal()">
   <div class="modal-box" style="max-width:360px; text-align:center;">
     <button class="modal-close" onclick="closeShareModal()">×</button>
@@ -5473,7 +5517,7 @@ function undoPracticePreset() {
 
 // 読み込んだ直後だけ、画面の下に「元に戻す」を小さく出す（6秒で消える）
 let _drillToastTimer = null;
-function showDrillToast(p, rest = 'を読み込みました') {
+function showDrillToast(p, rest = 'を読み込みました', withUndo = true) {
   const el = document.getElementById('drill-toast');
   if (!el) return;
   // 名前のまとまりは途中で切らず、「を読み込みました」の前でだけ折り返す
@@ -5483,6 +5527,8 @@ function showDrillToast(p, rest = 'を読み込みました') {
   nm.className = 'drill-toast-name';
   nm.textContent = '「' + p.name + '」';
   msg.append(nm, rest);
+  const ub = document.getElementById('drill-toast-undo');
+  if (ub) ub.hidden = !withUndo;
   el.hidden = false;
   clearTimeout(_drillToastTimer);
   _drillToastTimer = setTimeout(hideDrillToast, 6000);
@@ -5492,6 +5538,112 @@ function hideDrillToast() {
   const el = document.getElementById('drill-toast');
   if (el) el.hidden = true;
   _presetUndo = null;
+}
+
+// ===== ドリルを直接開けるURL・QR（?p=ドリルのid）=====
+// 中身はアプリに入っているので、URLには名前（id）だけを書けばよい＝短くて変わらないリンク
+function drillUrl(id) {
+  // 本番（独自ドメイン・GitHub Pages直）では、いつも短い独自ドメインの形にする（印刷物に載せても変わらないように）
+  const base = /(^|\.)tsg-gt\.com$|github\.io$/.test(location.hostname) ? 'https://metrotuner.tsg-gt.com/' : location.origin + location.pathname;
+  return base + '?p=' + encodeURIComponent(id);
+}
+let _drillShareId = null;
+function openDrillShare(id) {
+  const p = PRACTICE_PRESETS.find(x => x.id === id);
+  if (!p) return;
+  _drillShareId = id;
+  const url = drillUrl(id);
+  document.getElementById('drill-share-name').textContent = p.name;
+  document.getElementById('drill-share-url').value = url;
+  document.getElementById('drill-share-msg').hidden = true;
+  const qr = document.getElementById('drill-share-qr');
+  qr.innerHTML = '';
+  const saveBtn = document.getElementById('drill-share-save');
+  if (typeof QRCode !== 'undefined') {
+    try {
+      new QRCode(qr, { text: url, width: 336, height: 336, colorDark: '#1a1a2e', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+      saveBtn.hidden = false;
+    } catch (e) { qr.textContent = 'QRコードを表示できませんでした。リンクのコピーはご利用いただけます。'; saveBtn.hidden = true; }
+  } else {
+    qr.textContent = 'QRコードを表示できませんでした（通信環境をご確認ください）。リンクのコピーはご利用いただけます。';
+    saveBtn.hidden = true;
+  }
+  document.getElementById('drill-share-modal').classList.add('open');
+}
+function closeDrillShare() {
+  document.getElementById('drill-share-modal').classList.remove('open');
+}
+function _drillShareMsg(t) {
+  const m = document.getElementById('drill-share-msg');
+  m.textContent = t; m.hidden = false;
+  clearTimeout(_drillShareMsg._t);
+  _drillShareMsg._t = setTimeout(() => { m.hidden = true; }, 2500);
+}
+function copyDrillShareUrl() {
+  const inp = document.getElementById('drill-share-url');
+  const done = () => _drillShareMsg('リンクをコピーしました');
+  const fallback = () => { inp.select(); try { document.execCommand('copy'); done(); } catch (e) {} };
+  if (navigator.clipboard) navigator.clipboard.writeText(inp.value).then(done).catch(fallback); else fallback();
+}
+// 教材に貼れるよう、練習名・QR・URLを1枚の画像にして保存する
+function saveDrillQrImage() {
+  const p = PRACTICE_PRESETS.find(x => x.id === _drillShareId);
+  const src = document.querySelector('#drill-share-qr canvas');
+  if (!p || !src) return;
+  const W = 600, H = 760, c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H);
+  g.textAlign = 'center'; g.fillStyle = '#8a909b';
+  g.font = "600 22px 'Oswald', sans-serif";
+  g.fillText('R H Y T H M   D R I L L S', W / 2, 62);
+  g.fillStyle = '#1a1a2e';
+  let fs = 38; g.font = `800 ${fs}px 'Noto Sans JP', sans-serif`;
+  while (g.measureText(p.name).width > W - 60 && fs > 22) { fs -= 2; g.font = `800 ${fs}px 'Noto Sans JP', sans-serif`; }
+  g.fillText(p.name, W / 2, 118);
+  g.imageSmoothingEnabled = false;
+  g.drawImage(src, (W - 420) / 2, 150, 420, 420);
+  g.fillStyle = '#555'; g.font = "600 21px 'Noto Sans JP', sans-serif";
+  g.fillText('スマホで読み取ると、この練習のメトロノームが開きます', W / 2, 622);
+  g.fillStyle = '#8a909b'; g.font = "500 18px sans-serif";
+  g.fillText(drillUrl(p.id).replace(/^https?:\/\//, ''), W / 2, 660);
+  g.fillStyle = '#c0392b'; g.font = "700 20px 'Oswald', sans-serif";
+  g.fillText('TSG METRONOME & TUNER', W / 2, 716);
+  const a = document.createElement('a');
+  a.download = 'メトロノーム_' + p.name.replace(/[\\/:*?"<>|（）()]/g, '').replace(/\s+/g, '') + '.png';
+  a.href = c.toDataURL('image/png');
+  document.body.appendChild(a); a.click(); a.remove();
+  _drillShareMsg('画像を保存しました');
+}
+// 起動時：?p= があれば、その練習を「空いている曲」に入れる（今ある曲は上書きしない）
+function openDrillFromUrl() {
+  let id = null, sp = null;
+  try { sp = new URLSearchParams(location.search); id = sp.get('p'); } catch (e) { return; }
+  if (!id) return;
+  // 読み込んだらURLから消す（リロードのたびに曲が増えないように）
+  sp.delete('p');
+  const q = sp.toString();
+  history.replaceState(null, '', location.pathname + (q ? '?' + q : '') + location.hash);
+  const p = PRACTICE_PRESETS.find(x => x.id === id);
+  if (!p) { setTimeout(() => showToast('⚠️ この練習は見つかりませんでした（リンクが古い可能性があります）'), 600); return; }
+  const isEmpty = k => metroSlots[k] === null && !metroNames[k];
+  let i = -1;
+  for (let k = 0; k < metroSlotCount; k++) if (isEmpty(k)) { i = k; break; }
+  if (i < 0 && metroSlotCount < 48) {           // 空きがなければ、曲の数を1段階増やして入れる
+    for (let k = metroSlotCount; k < 48; k++) if (isEmpty(k)) { i = k; break; }
+    if (i >= 0) setMetroSlotCount(Math.min(48, Math.ceil((i + 1) / 12) * 12));
+  }
+  if (i < 0) {                                   // 48曲すべて埋まっている時だけ、今の曲に入れる（「元に戻す」つき）
+    applyPracticePreset(p.id);
+    return;
+  }
+  selectMetroSlot(i);
+  metroNames[i] = p.name;                        // 曲名にも練習名を入れて、セットリストで見分けられるように
+  const ni = document.getElementById('metro-slot-name');
+  if (ni) ni.value = p.name;
+  applyPracticePreset(p.id);
+  _presetUndo = null;                            // 空いている曲に入れただけなので「元に戻す」は出さない
+  showDrillToast(p, `を${i + 1}番の曲に入れました`, false);
 }
 
 // ===== シンプルなメトロノームに戻す =====
@@ -5556,14 +5708,21 @@ function renderPresetList() {
     const items = PRACTICE_PRESETS.filter(p => p.cat === c.id);
     return `<div class="preset-cat" id="pcat-${c.id}"><div class="modal-section-title">${c.name}</div>` +
       items.map(p => `<button type="button" class="preset-card" data-id="${p.id}">
-        <span class="pc-top"><span class="pc-name">${p.name}</span><span class="pc-lv lv${p.lv}">${PRESET_LV[p.lv]}</span></span>
+        <span class="pc-top"><span class="pc-name">${p.name}</span><span class="pc-right"><span class="pc-share" role="button" tabindex="0" data-share="${p.id}" title="この練習のリンク・QR" aria-label="「${p.name}」のリンク・QR"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.6 9.4a3 3 0 0 0 4.2 0l2.3-2.3a3 3 0 0 0-4.2-4.2l-.9.9"/><path d="M9.4 6.6a3 3 0 0 0-4.2 0L2.9 8.9a3 3 0 0 0 4.2 4.2l.9-.9"/></svg></span><span class="pc-lv lv${p.lv}">${PRESET_LV[p.lv]}</span></span></span>
         <span class="pc-dots">${_presetMiniDots(p)}</span>
         <span class="pc-meta">BPM ${p.bpm}・${tsName(p)}・${PRESET_GROOVE_NAME[p.g || 'normal']}${p.snd === 'drum' ? '・Drum' : ''}</span>
         <span class="pc-desc">${p.desc}</span>
         <span class="pc-tip">💡 ${p.tip}</span>
       </button>`).join('') + '</div>';
   }).join('');
-  list.querySelectorAll('.preset-card').forEach(b => b.onclick = () => applyPracticePreset(b.dataset.id));
+  list.querySelectorAll('.preset-card').forEach(b => b.onclick = (e) => {
+    const sh = e.target.closest('.pc-share');
+    if (sh) { e.stopPropagation(); openDrillShare(sh.dataset.share); return; }   // 共有アイコンは読み込まずにリンク・QRを出す
+    applyPracticePreset(b.dataset.id);
+  });
+  list.querySelectorAll('.pc-share').forEach(sh => sh.onkeydown = (e) => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); openDrillShare(sh.dataset.share); }
+  });
   if (chips) {
     chips.innerHTML = PRESET_CATS.map(c => `<button type="button" data-cat="${c.id}">${c.name}</button>`).join('');
     chips.querySelectorAll('button').forEach(b => b.onclick = () => {
@@ -6887,6 +7046,8 @@ try {
 initHints();
 // 初めて開いたとき（保存データなし）も、All Accent（既定ON）のボタンを点灯させて音と表示をそろえる
 (() => { const b = document.getElementById('all-accent-btn'); if (b) b.classList.toggle('all-accent-active', allAccent); })();
+// ?p=（ドリルのリンク・QR）で開かれたら、その練習を空いている曲に入れる
+openDrillFromUrl();
 // 起動時：普通の状態でなければ「リセット」を出す
 _refreshSimpleBtn();
 // RHYTHM DRILLS の赤い点は、一覧を一度開くまで出す
