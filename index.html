@@ -391,8 +391,9 @@
   }
 
   .beat-dot {
-    width: 34px;
-    height: 34px;
+    width: calc(34px * var(--ds, 1));
+    height: calc(34px * var(--ds, 1));
+    flex-shrink: 0;
     border-radius: 50%;
     display: flex;
     align-items: center;
@@ -402,8 +403,8 @@
   }
 
   .beat-dot.accent {
-    width: 42px;
-    height: 42px;
+    width: calc(42px * var(--ds, 1));
+    height: calc(42px * var(--ds, 1));
     background: #c0392b;
   }
 
@@ -445,8 +446,8 @@
 
   /* サブディビジョンのドット（小さめ） */
   .beat-sub-dot {
-    width: 14px;
-    height: 14px;
+    width: calc(14px * var(--ds, 1));
+    height: calc(14px * var(--ds, 1));
     border-radius: 50%;
     background: #38424f;
     transition: background 0.06s, transform 0.06s;
@@ -467,8 +468,13 @@
   }
   /* タップ可能であることを示す */
   .beat-dot { cursor: pointer; }
+  /* ドットが多いとき（7拍×16分・6連など）は、画面の幅に合わせて縮める（--ds）か2段に折り返す */
+  .beat-indicators.two-rows { flex-wrap: wrap; row-gap: 8px; }
+  .beat-break { flex-basis: 100%; height: 0; }
+  .beat-indicators .beat-num { font-size: max(0.55rem, calc(0.72rem * var(--ds, 1))); }
+  .beat-indicators .beat-dot.accent .beat-num { font-size: max(0.6rem, calc(0.85rem * var(--ds, 1))); }
 
-  /* 強弱（長押しで切替）：中＝少し小さく淡く、弱＝さらに小さく淡く */
+  /* 強弱（強弱の画面で変更）：中＝少し小さく淡く、弱＝さらに小さく淡く */
   .beat-dot, .beat-sub-dot {
     -webkit-touch-callout: none;
     -webkit-user-select: none;
@@ -478,6 +484,62 @@
   .beat-dot.vel-soft:not(.muted), .beat-sub-dot.vel-soft:not(.muted) { transform: scale(0.62); opacity: 0.5; }
   .beat-dot.vel-mid.active:not(.muted),  .beat-sub-dot.vel-mid.active:not(.muted)  { transform: scale(1.0); }
   .beat-dot.vel-soft.active:not(.muted), .beat-sub-dot.vel-soft.active:not(.muted) { transform: scale(0.8); }
+
+  /* ===== 強弱の画面（MIDIのベロシティ風）：ドットの上に一時的に重ねて出す ===== */
+  .dots-wrap { position: relative; }
+  .vel-lane {
+    /* ドットの真上（BPM表示の位置）に出す。ドット・BPMスライダー・START行は隠さない */
+    position: absolute; bottom: calc(100% + 4px); left: -8px; right: -8px; z-index: 40;
+    background: #fff; border: 1.5px solid #c8ccd6; border-radius: 12px;
+    box-shadow: 0 6px 20px rgba(26,26,46,0.18);
+    padding: 8px 10px 10px;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  }
+  .vel-lane[hidden] { display: none; }
+  .vel-lane-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .vel-lane-title { font-family: 'Barlow Semi Condensed', sans-serif; font-weight: 700; font-size: 0.82rem; color: #1a1a2e; letter-spacing: 0.04em; }
+  .vel-lane-read { flex: 1; font-size: 0.72rem; color: #888; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .vel-lane-done {
+    padding: 5px 14px; border: none; border-radius: 7px; background: #1a1a2e; color: #fff;
+    font-size: 0.78rem; font-weight: 600; cursor: pointer; flex-shrink: 0;
+  }
+  .vel-lane-body { display: flex; gap: 6px; }
+  .vel-lane-scale {
+    position: relative; width: 26px; flex-shrink: 0; height: 96px;
+    font-size: 0.62rem; color: #9aa0ad; text-align: right;
+  }
+  .vel-lane-scale span { position: absolute; right: 0; transform: translateY(-50%); line-height: 1; }
+  .vel-lane-bars.many .vbar { margin-left: 1px; }
+  .vel-lane-bars.many .vbar.beat-start { margin-left: 4px; }
+  .vel-lane-bars.many .vbar:first-child { margin-left: 0; }
+  .vel-lane-bars {
+    flex: 1; min-width: 0; display: flex; align-items: stretch; height: 110px;
+    touch-action: none; cursor: ns-resize;
+  }
+  .vbar { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; margin-left: 2px; }
+  .vbar.beat-start { margin-left: 7px; }
+  .vbar:first-child { margin-left: 0; }
+  .vbar-track {
+    position: relative; height: 96px; border-radius: 4px;
+    background: repeating-linear-gradient(to top, #f3f4f7 0 1px, transparent 1px 100%);
+    background-color: #f7f8fa;
+  }
+  .vbar-fill {
+    position: absolute; left: 0; right: 0; bottom: 0; border-radius: 4px 4px 2px 2px;
+    background: #3a4a62; transition: height 0.05s;
+  }
+  .vbar.sub .vbar-fill { left: 18%; right: 18%; background: #5d6b80; }
+  .vbar.accent .vbar-fill { background: #c0392b; }
+  .vbar.off .vbar-fill { height: 6px !important; background: transparent; border: 1.5px dashed #b8bcc8; }
+  .vbar.playing .vbar-track { background-color: #dceaf5; }
+  .vbar-num { height: 14px; font-family: 'Oswald', sans-serif; font-size: 0.62rem; color: #888; text-align: center; line-height: 14px; }
+  .vel-lane-presets { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; padding-left: 32px; }
+  .vel-lane-presets button {
+    padding: 4px 9px; border: 1.5px solid #c8ccd6; border-radius: 7px; background: #f7f8fa;
+    font-size: 0.72rem; color: #444; cursor: pointer; white-space: nowrap;
+  }
+  .vel-lane-presets button:active { background: #e0e3ea; }
+  #vel-btn.vel-open { background: #1a1a2e !important; color: #fff !important; border-color: #1a1a2e !important; }
 
   /* Buttons */
   .btn-row {
@@ -1124,7 +1186,7 @@
   .pick-sym {
     display: none;
     position: absolute;
-    top: -16px;        /* 通常beat-dot(34px)基準 */
+    top: calc(17px * var(--ds, 1) - 33px);   /* ドットの中心から33px上（通常beat-dot 34px基準で -16px） */
     left: 50%;
     transform: translateX(-50%);
     line-height: 0;
@@ -1133,11 +1195,12 @@
     color: #333;
   }
   /* accent dot(42px)は中心から上端が4px高いので top を4px小さく */
-  .beat-dot.accent .pick-sym { top: -12px; }
+  .beat-dot.accent .pick-sym { top: calc(21px * var(--ds, 1) - 33px); }
   /* sub-dot(14px)は中心から上端が10px低いので top を10px大きく */
-  .beat-sub-dot .pick-sym { top: -26px; }
+  .beat-sub-dot .pick-sym { top: calc(7px * var(--ds, 1) - 33px); }
 
   #beat-indicators.show-pick { padding-top: 24px; }
+  #beat-indicators.show-pick.two-rows { row-gap: 30px; }
   #beat-indicators.show-pick .pick-sym { display: inline-block; }
   #beat-indicators.show-pick .beat-dot.muted .pick-sym,
   #beat-indicators.show-pick .beat-sub-dot.muted .pick-sym { display: none; }
@@ -1177,6 +1240,83 @@
   }
 
   /* ===== SETLIST TOGGLE ===== */
+  /* ===== RHYTHM DRILLS（練習の一覧） ===== */
+  .drill-row { display: flex; gap: 6px; margin-top: 8px; }
+  .drill-reset {
+    display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; height: 34px; padding: 0 11px;
+    background: transparent; border: 1px solid #dfe2e8; border-radius: 9px; cursor: pointer; font-family: inherit;
+    font-size: 0.72rem; font-weight: 700; color: #3a4a62; letter-spacing: 0.04em;
+  }
+  .drill-reset:hover { border-color: #b8bcc8; background: #fafbfc; }
+  .drill-reset:active { background: #f2f4f7; }
+  .drill-reset[hidden] { display: none; }
+  /* リセットが出ている間は、スマホ幅だと説明文が途中で切れるので出さない */
+  @media (max-width: 440px) { .drill-row.has-reset .drill-open-sub { visibility: hidden; } }
+  .drill-simple {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; width: 100%; margin: 0 0 12px; padding: 9px 12px;
+    background: #f7f8fa; border: 1px solid #dfe2e8; border-radius: 9px; cursor: pointer; font-family: inherit; color: #1a1a2e; text-align: left;
+  }
+  .drill-simple:active { background: #eef0f4; }
+  .drill-simple-main { font-size: 0.82rem; font-weight: 700; }
+  .drill-simple-sub { font-size: 0.7rem; color: #8a909b; }
+  .drill-open {
+    display: flex; align-items: center; gap: 9px; flex: 1; min-width: 0; padding: 0 12px; height: 34px;
+    background: transparent; border: 1px solid #dfe2e8; border-radius: 9px; cursor: pointer; font-family: inherit; color: #1a1a2e;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .drill-open:hover { border-color: #b8bcc8; background: #fafbfc; }
+  .drill-open:active { background: #f2f4f7; }
+  .drill-open-icon { position: relative; display: inline-flex; flex-shrink: 0; }
+  .drill-new { position: absolute; top: -4px; right: -5px; width: 6px; height: 6px; border-radius: 50%; background: #c0392b; box-shadow: 0 0 0 2px #fff; }
+  .drill-new[hidden] { display: none; }
+  .drill-open-label { font-family: 'Oswald', sans-serif; font-size: 0.8rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; white-space: nowrap; }
+  .drill-open-sub { font-size: 0.66rem; font-weight: 600; color: #6f7682; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1; text-align: left; }
+  @media (max-width: 360px) {
+    .drill-open-sub { visibility: hidden; }        /* 細い画面では説明文が途中で切れるので出さない（並びは保つ） */
+    .drill-reset { padding: 0 10px; }
+    .drill-reset span { display: none; }           /* リセットは矢印のアイコンだけにして、入口の文字を切らない */
+  }
+  .drill-open-count { font-family: 'Oswald', sans-serif; font-size: 0.72rem; font-weight: 600; color: #9aa0ab; letter-spacing: 0.06em; display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; }
+  .drill-open-arrow { font-size: 1.05rem; line-height: 1; color: #b8bcc8; }
+  .drill-toast {
+    /* left:50% だと幅が画面の半分までに縮むので、左右0＋margin auto＋max-contentで真ん中に置く */
+    position: fixed; left: 0; right: 0; bottom: 18px; margin: 0 auto; width: max-content; z-index: 1100;
+    display: flex; align-items: center; gap: 12px; max-width: calc(100vw - 24px); box-sizing: border-box;
+    background: #1a1a2e; color: #fff; border-radius: 10px; padding: 9px 10px 9px 14px; box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+  }
+  .drill-toast[hidden] { display: none; }
+  .drill-toast-msg { font-size: 0.78rem; line-height: 1.4; min-width: 0; }
+  .drill-toast-name { white-space: nowrap; font-weight: 700; }  /* 名前の途中では折り返さない */
+  .drill-toast-undo { flex-shrink: 0; background: none; border: 1px solid rgba(255,255,255,0.35); color: #fff; font-size: 0.74rem; font-weight: 700; border-radius: 7px; padding: 5px 10px; cursor: pointer; font-family: inherit; }
+  .drill-head { padding-bottom: 12px; margin-bottom: 10px; border-bottom: 2px solid #f0f2f5; }
+  .drill-title { font-family: 'Oswald', sans-serif; font-size: 1.35rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: #1a1a2e; line-height: 1.1; }
+  .drill-sub { font-size: 0.74rem; color: #8a909b; margin-top: 3px; letter-spacing: 0.04em; }
+  .pc-tip { display: block; font-size: 0.72rem; color: #5b7a99; line-height: 1.5; margin-top: 4px; }
+  .pc-lv { font-size: 0.64rem; font-weight: 700; border-radius: 4px; padding: 2px 6px; white-space: nowrap; flex-shrink: 0; }
+  .lv1 { background: #e3f1e8; color: #1e7a45; }
+  .lv2 { background: #e6eef8; color: #1a5276; }
+  .lv3 { background: #f6e7e5; color: #a93226; }
+  .preset-box { padding-bottom: 18px; }
+  .preset-intro { font-size: 0.76rem; color: #777; line-height: 1.6; margin: 0 0 10px; }
+  .preset-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 12px; }
+  .preset-chips button { font-size: 0.72rem; font-weight: 600; padding: 5px 9px; border-radius: 14px; border: 1px solid #c8ccd6; background: #f7f8fa; color: #333; cursor: pointer; font-family: inherit; }
+  .preset-cat { margin-bottom: 14px; scroll-margin-top: 10px; }
+  .preset-card { display: block; width: 100%; text-align: left; background: #fff; border: 1.5px solid #e0e3ea; border-radius: 10px; padding: 9px 11px; margin-bottom: 7px; cursor: pointer; font-family: inherit; }
+  .preset-card:active { background: #f4f7fb; border-color: #9fb3cc; }
+  .pc-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .pc-name { font-size: 0.9rem; font-weight: 700; color: #1a1a2e; letter-spacing: 0.02em; }
+  .pc-dots { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 7px; margin: 6px 0 4px; }
+  .pd-g { display: inline-flex; align-items: center; gap: 2px; }
+  .pd-b, .pd-s { display: inline-block; border-radius: 50%; background: #3a4a62; }
+  .pd-b { width: 11px; height: 11px; }
+  .pd-b.first { background: #c0392b; }
+  .pd-s { width: 6px; height: 6px; background: #5d6b80; }
+  .pd-b.m, .pd-s.m { opacity: 0.6; transform: scale(0.82); }
+  .pd-b.w, .pd-s.w { opacity: 0.4; transform: scale(0.66); }
+  .pd-b.off, .pd-s.off { background: transparent; box-shadow: inset 0 0 0 1.5px #c8ccd6; }
+  .pc-meta { display: block; font-family: 'Barlow Semi Condensed', sans-serif; font-size: 0.72rem; font-weight: 600; color: #888; letter-spacing: 0.03em; }
+  .pc-desc { display: block; font-size: 0.76rem; color: #444; line-height: 1.5; margin-top: 3px; }
+
   .setlist-toggle {
     display: flex;
     align-items: center;
@@ -2043,6 +2183,29 @@
 </header>
 
 <!-- ===== HELP MODAL ===== -->
+<div class="drill-toast" id="drill-toast" hidden role="status">
+  <span class="drill-toast-msg" id="drill-toast-msg"></span>
+  <button class="drill-toast-undo" id="drill-toast-undo" onclick="undoPracticePreset()">元に戻す</button>
+</div>
+
+<div class="modal-overlay" id="preset-modal" onclick="if(event.target===this)closePresetModal()">
+  <div class="modal-box preset-box">
+    <button class="modal-close" onclick="closePresetModal()" aria-label="閉じる">×</button>
+    <div class="drill-head">
+      <div class="drill-title">Rhythm Drills</div>
+      <div class="drill-sub">オススメ基本パターン 24</div>
+    </div>
+    <div class="preset-intro">タップすると、いま選んでいる曲に読み込みます。</div>
+    <button type="button" class="drill-simple" onclick="resetToSimpleMetronome()">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8a5.5 5.5 0 1 0 1.7-4"/><polyline points="1.8,1.8 2.2,5 5.4,4.4"/></svg>
+      <span class="drill-simple-main">シンプルなメトロノームに戻す</span>
+      <span class="drill-simple-sub">4/4・細分割なし・BPMはそのまま</span>
+    </button>
+    <div class="preset-chips" id="preset-chips"></div>
+    <div id="preset-list"></div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="help-modal" onclick="if(event.target===this)this.classList.remove('open')">
   <div class="modal-box">
     <button class="modal-close" onclick="document.getElementById('help-modal').classList.remove('open')">×</button>
@@ -2068,8 +2231,8 @@
         <div class="tip-desc">画面のビートドット（○）をタップすると、その拍や細分割をON/OFFできます。「2拍目と4拍目だけ」「裏拍だけ」など自分でカスタムできます。</div>
       </div>
       <div class="tip-item">
-        <div class="tip-title red">✋ ドットを長押しすると音の強さ（強弱）を変えられます</div>
-        <div class="tip-desc">ビートドットを長押しするたびに「標準 → 中 → 弱 → 標準」と切り替わります。中・弱にしたドットは少し小さく淡く表示されます。たとえば16分の裏だけを「弱」にすると、表と裏の聞き分けがしやすいグルーブ練習になります。強弱は曲ごとにSetlistへ保存され、共有URLにも入ります。</div>
+        <div class="tip-title red">✋ ドットを長押し（または「強弱」ボタン）で、強弱の画面が開きます</div>
+        <div class="tip-desc">マスごとの棒が並ぶので、指でなぞって高さを描くだけで「強・中・弱・OFF」をまとめて変えられます（一番下まで下げるとOFF＝音なし）。「裏を弱く」「1拍目を強く」などのひな形ボタンもあります。再生しながら変えると、その場で音に反映されます。中・弱にしたドットは少し小さく淡く表示されます。強弱は曲ごとにSetlistへ保存され、共有URLにも入ります。「完了」か、画面の外をタップすると閉じます。</div>
       </div>
       <div class="tip-item">
         <div class="tip-title">🥁 Drumを選ぶとドラムのビートで練習できます</div>
@@ -2080,16 +2243,28 @@
         <div class="tip-desc">🔊ボタンを押すと音量スライダーが出ます。スマホ本体の音量とは別に、メトロノームの音だけを小さく・大きくできます（全部の音に効き、次に開いた時も同じ音量のままです）。</div>
       </div>
       <div class="tip-item">
-        <div class="tip-title">8th / 16th / Shuffleで細分割を追加できます</div>
-        <div class="tip-desc">8th（8分音符）、16th（16分音符）、8th Shuffle、16th Shuffleの4ボタンで切り替えます。Shuffleを選ぶと「Shuffle Feel」スライダーが表示され、ジャズのスイング感も細かく調整できます。</div>
+        <div class="tip-title">8th / 16th / Shuffle / 3連 / 6連で細分割を追加できます</div>
+        <div class="tip-desc">8th（8分音符）、16th（16分音符）、8th Shuffle、16th Shuffle、3連（1拍を3つ）、6連（1拍を6つ）の6ボタンで切り替えます。Shuffleを選ぶと「Shuffle Feel」スライダーが表示され、ジャズのスイング感も細かく調整できます。ピック表示をONにすると、3連は「ダウン・アップ・ダウン｜アップ・ダウン・アップ」のオルタネイトで表示されます（3連・6連は6/8・7/8では使えません）。</div>
       </div>
       <div class="tip-item">
-        <div class="tip-title">12/8拍子は「4/4 ＋ 8th Shuffle」で対応できます</div>
-        <div class="tip-desc">ブルースや遅いロックでよく使う12/8は、拍子を4/4にして8th Shuffleをオンにすると同じフィールになります。BPMは付点四分音符の速さで設定するのが一般的です。</div>
+        <div class="tip-title">12/8拍子は「4/4 ＋ 3連」で対応できます</div>
+        <div class="tip-desc">ブルースや遅いロックでよく使う12/8は、拍子を4/4にして3連をオンにすると、1拍がきっちり3つに分かれた12/8になります。真ん中を抜いたハネだけ欲しいときは8th Shuffle（67%）でも同じフィールです。BPMは付点四分音符の速さで設定するのが一般的です。</div>
       </div>
       <div class="tip-item">
         <div class="tip-title">🔇 MUTEで音を消して目だけで確認</div>
         <div class="tip-desc">MUTEをオンにすると音は消えますが、ビートドットは動き続けます。夜間の練習やバンドリハでの目視確認に使えます。</div>
+      </div>
+    </div>
+
+    <div class="modal-section">
+      <div class="modal-section-title">Rhythm Drills（練習の一覧）</div>
+      <div class="tip-item">
+        <div class="tip-title red">メトロノームでできる練習を、24種類の一覧から1タップで呼び出せます</div>
+        <div class="tip-desc">Setlistの下の「Rhythm Drills」を押すと一覧が開きます。「2・4拍だけ鳴らす」「3連の真ん中を抜く」「1小節鳴る・1小節休む」など、拍の感じ方・ストローク・3連・6連・ポリリズム・テンポキープの6つに分かれています。</div>
+      </div>
+      <div class="tip-item">
+        <div class="tip-title">一覧のカードに「何の練習か」と「コツ」が書いてあります</div>
+        <div class="tip-desc">設定はいま選んでいる曲に入ります。気に入ったらBPMなどを自分用に変えてそのまま使えます。読み込んだ直後は画面の下に「元に戻す」が数秒出るので、前の設定に戻したいときはそこを押してください。</div>
       </div>
     </div>
 
@@ -2271,11 +2446,25 @@
         <div class="bpm-label">BPM</div>
       </div>
 
+      <div class="dots-wrap" id="dots-wrap">
       <div class="beat-indicators" id="beat-indicators"></div>
       <div id="score-container"></div>
       <div id="beat-tap-hint" style="text-align:center; font-size:0.71rem; color:#c0c4cc;
            letter-spacing:0.04em; margin-top:5px; margin-bottom:2px;
-           transition:opacity 1s ease; opacity:1;">👆 ドットをタップでON/OFF・長押しで強弱</div>
+           transition:opacity 1s ease; opacity:1;">👆 ドットをタップでON/OFF・長押しで強弱の画面</div>
+      <div class="vel-lane" id="vel-lane" hidden>
+        <div class="vel-lane-head">
+          <span class="vel-lane-title">強弱</span>
+          <span class="vel-lane-read" id="vel-lane-read">棒を指でなぞって調整</span>
+          <button class="vel-lane-done" onclick="closeVelLane()">完了</button>
+        </div>
+        <div class="vel-lane-body">
+          <div class="vel-lane-scale"><span style="top:0%">強</span><span style="top:36%">中</span><span style="top:66%">弱</span><span style="top:95%">OFF</span></div>
+          <div class="vel-lane-bars" id="vel-lane-bars"></div>
+        </div>
+        <div class="vel-lane-presets" id="vel-lane-presets"></div>
+      </div>
+      </div>
       <div id="slider-hint" style="display:none;"></div>
       <div class="live-bpm-row" style="margin-bottom:12px;">
         <button class="live-fine-btn"
@@ -2312,6 +2501,20 @@
         </div>
         <span class="setlist-toggle-arrow">▼</span>
       </button>
+
+      <!-- RHYTHM DRILLS：メトロノームでできる練習の一覧。押すと一覧が開く -->
+      <div class="drill-row">
+        <button class="drill-open" id="preset-open-btn" onclick="openPresetModal()" aria-label="RHYTHM DRILLS（オススメ基本パターン）">
+          <span class="drill-open-icon"><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true"><circle cx="4" cy="5" r="3.6" fill="#c0392b"/><circle cx="11" cy="5" r="2.2" fill="none" stroke="#9aa3b2" stroke-width="1.3"/><circle cx="17.5" cy="5" r="3" fill="#3a4a62"/></svg><span class="drill-new" id="preset-new"></span></span>
+          <span class="drill-open-label">Rhythm Drills</span>
+          <span class="drill-open-sub">オススメ基本パターン</span>
+          <span class="drill-open-count">24<span class="drill-open-arrow">›</span></span>
+        </button>
+        <button class="drill-reset" id="drill-reset" hidden onclick="resetToSimpleMetronome()" title="シンプルなメトロノーム（4/4・細分割なし）に戻す。BPMはそのまま" aria-label="シンプルなメトロノームに戻す（BPMはそのまま）">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8a5.5 5.5 0 1 0 1.7-4"/><polyline points="1.8,1.8 2.2,5 5.4,4.4"/></svg>
+          <span>リセット</span>
+        </button>
+      </div>
 
       <div class="section-label">Sound</div>
       <div class="beat-row" style="margin-top:0;">
@@ -2375,6 +2578,15 @@
            onmouseup="this.style.transform='';this.style.boxShadow='0 2px 0 #b8bcc8'"
            ontouchstart="this.style.transform='translateY(2px)';this.style.boxShadow='0 0px 0 #b8bcc8'"
            ontouchend="this.style.transform='';this.style.boxShadow='0 2px 0 #b8bcc8'">♫ Score</button>
+        <button id="vel-btn" onclick="toggleVelLane(event)" title="強弱の画面" style="
+          flex:1; padding:6px 4px;
+          border:1.5px solid #c8ccd6; border-radius:8px;
+          background:linear-gradient(to bottom,#f7f8fa,#e0e3ea);
+          box-shadow:0 2px 0 #b8bcc8;
+          font-family:'Barlow Semi Condensed',sans-serif; font-size:0.75rem; font-weight:600; color:#555; cursor:pointer;
+          letter-spacing:0.03em; white-space:nowrap;
+          transition:box-shadow 0.1s,transform 0.1s,background 0.15s,color 0.15s;
+        "><svg width="12" height="10" viewBox="0 0 12 10" fill="currentColor" style="vertical-align:middle;margin-right:3px"><rect x="0" y="0" width="2.6" height="10" rx="0.8"/><rect x="4.7" y="4" width="2.6" height="6" rx="0.8"/><rect x="9.4" y="6.5" width="2.6" height="3.5" rx="0.8"/></svg>強弱</button>
         </div>
       </div>
 
@@ -2384,6 +2596,8 @@
         <button class="subdiv-btn" id="subdiv-16th"  onclick="setSubdivision('sixteenth')">16th</button>
         <button class="subdiv-btn" id="subdiv-8sh"   onclick="setSubdivision('shuffle')"><img src="images/icon-8th-shuffle.png" class="shuffle-icon" height="33" alt="">8th</button>
         <button class="subdiv-btn" id="subdiv-16sh"  onclick="setSubdivision('sixteenth-shuffle')"><img src="images/icon-16th-shuffle.png" class="shuffle-icon" height="29" alt="">16th</button>
+        <button class="subdiv-btn subdiv-tup" id="subdiv-3let" onclick="setSubdivision('triplet')" title="3連符（1拍を3つに分ける）">3連</button>
+        <button class="subdiv-btn subdiv-tup" id="subdiv-6let" onclick="setSubdivision('sextuplet')" title="6連符（1拍を6つに分ける）">6連</button>
       </div>
 
       <!-- Shuffle Feel slider (表示はshuffle選択時のみ) -->
@@ -2765,6 +2979,15 @@ let nextNoteTime = 0;
 let timerID = null;
 let currentSound = 'beep';
 let groove = 'normal';
+// 細分割の種類と、それぞれのボタン。保存データの検証（CSV・JSON・共有URL）もこの一覧で行う
+const GROOVE_BTN_IDS = {
+  'eighth': 'subdiv-8th', 'sixteenth': 'subdiv-16th',
+  'shuffle': 'subdiv-8sh', 'sixteenth-shuffle': 'subdiv-16sh',
+  'triplet': 'subdiv-3let', 'sextuplet': 'subdiv-6let'
+};
+const VALID_GROOVES = ['normal', ...Object.keys(GROOVE_BTN_IDS)];
+// 6/8・7/8 では使えない細分割（拍そのものが8分音符のため）
+const GROOVES_OFF_IN_8TH_BASE = ['eighth', 'shuffle', 'triplet', 'sextuplet'];
 let allAccent = true;
 let showPick   = false;
 let showScore = false;
@@ -2894,7 +3117,9 @@ let metroSubMutedArr   = Array(48).fill(null).map(() => []);
 let metroBeatVelArr    = Array(48).fill(null).map(() => []);
 let metroSubVelArr     = Array(48).fill(null).map(() => []);
 function _sanVelRow(v) { return Array.isArray(v) ? v.slice(0, 16).map(x => (x === 1 || x === 2) ? x : 0) : []; }
-function _sanSubVelRows(v) { return Array.isArray(v) ? v.slice(0, 16).map(r => _sanVelRow(Array.isArray(r) ? r.slice(0, 3) : [])) : []; }
+// 1拍の細分割は最大5つ（6連）。読み込むデータもこの数までで切る
+const MAX_SUBS = 5;
+function _sanSubVelRows(v) { return Array.isArray(v) ? v.slice(0, 16).map(r => _sanVelRow(Array.isArray(r) ? r.slice(0, MAX_SUBS) : [])) : []; }
 let metroSelectedSlot  = 0;
 let metroSetlistOpen   = false;
 let metroSlotCount     = 12;      // 12, 24, 36, or 48
@@ -3154,7 +3379,9 @@ function makeMetroSlotBtn(i) {
   return btn;
 }
 
+let _slotsGen = 0;   // セットリストのボタンを作り直した回数（並べ替え・リスト切替・読込などを見分ける）
 function renderMetroSlots() {
+  _slotsGen++;
   const cont = document.getElementById('metro-slots');
   if (!cont) return;
   cont.innerHTML = '';
@@ -3188,6 +3415,7 @@ function updateMetroExpandBtn() {
 }
 
 function selectMetroSlot(idx) {
+  if (typeof hideDrillToast === 'function' && idx !== metroSelectedSlot) hideDrillToast();
   metroSelectedSlot = idx;
   for (let i = 0; i < metroSlotCount; i++) {
     const b = document.getElementById('metro-slot-' + i);
@@ -3217,11 +3445,10 @@ function applyMetroSlot(idx) {
   // Groove (subdivision)
   const g = metroGroovesArr[idx] || 'normal';
   groove = g;
-  const gMap = {'eighth':'subdiv-8th','sixteenth':'subdiv-16th','shuffle':'subdiv-8sh','sixteenth-shuffle':'subdiv-16sh'};
-  Object.entries(gMap).forEach(([gv,id])=>{
+  Object.entries(GROOVE_BTN_IDS).forEach(([gv,id])=>{
     const btn = document.getElementById(id);
-    // 8thBase では 8th/shuffle を selected 表示しない
-    const showSelected = groove===gv && !(is8thBase && (gv==='eighth'||gv==='shuffle'));
+    // 8thBase では 8th/shuffle/3連/6連 を selected 表示しない
+    const showSelected = groove===gv && !(is8thBase && GROOVES_OFF_IN_8TH_BASE.includes(gv));
     if (btn) btn.classList.toggle('selected', showSelected);
   });
   updateSubdivBtnsFor8thBase(is8thBase);
@@ -3303,6 +3530,7 @@ function autoSaveMetroSlot() {
       : String(bpm);
   }
   saveMetroSetlist();
+  if (typeof _refreshSimpleBtn === 'function') _refreshSimpleBtn();
 }
 
 function duplicateMetroSlot(i) {
@@ -3765,7 +3993,7 @@ function loadMetroSetlistFileCsv(text) {
     else if (ts === '7/8') { metroBeatsArr[idx] = 7; metroIs8thBaseArr[idx] = true; }
     else { const b = parseInt(ts); metroBeatsArr[idx] = (!isNaN(b) && b >= 1 && b <= 16) ? b : 4; }
     const gr = (c[4] || '').trim();
-    metroGroovesArr[idx] = ['normal','eighth','sixteenth','shuffle','sixteenth-shuffle'].includes(gr) ? gr : 'normal';
+    metroGroovesArr[idx] = VALID_GROOVES.includes(gr) ? gr : 'normal';
     const snd = (c[5] || '').trim();
     metroSoundsArr[idx]  = ['beep','wood','hihat','voice','snare','drum'].includes(snd) ? snd : 'beep';
     if (c.length > 6) metroAllAccentArr[idx] = (c[6] || '').trim() === '1';
@@ -3835,7 +4063,7 @@ function loadMetroSetlistFile(event) {
         // 各値は種類・範囲を検証してから採用（CSV読込・共有URLと同じ方針）。
         // 手編集で壊れたファイルの不正値が素通りすると、存在しない音色で
         // メトロノームが無音化するなど「故障に見える」状態になるため
-        const _VALID_GROOVES = ['normal','eighth','sixteenth','shuffle','sixteenth-shuffle'];
+        const _VALID_GROOVES = VALID_GROOVES;
         const _VALID_SOUNDS  = ['beep','wood','hihat','voice','snare','drum'];
         if (Array.isArray(data.slots))        data.slots.forEach((v,i)=>{ if(i<n){ const bv=Number(v); if(Number.isFinite(bv)&&bv>=30&&bv<=240) metroSlots[i]=bv; } });
         if (Array.isArray(data.names))        data.names.forEach((v,i)=>{ if(i<n) metroNames[i]=(typeof v==='string'?v:'').slice(0,40); });
@@ -3847,7 +4075,7 @@ function loadMetroSetlistFile(event) {
         if (Array.isArray(data.allAccentArr)) data.allAccentArr.forEach((v,i)=>{ if(i<n) metroAllAccentArr[i]=!!v; });
         if (Array.isArray(data.showPickArr))  data.showPickArr.forEach((v,i)=>{ if(i<n) metroShowPickArr[i]=!!v; });
         if (Array.isArray(data.beatMuted))    data.beatMuted.forEach((v,i)=>{ if(i<n) metroBeatMutedArr[i]=Array.isArray(v)?v.slice(0,16).map(x=>!!x):[]; });
-        if (Array.isArray(data.subMuted))     data.subMuted.forEach((v,i)=>{ if(i<n) metroSubMutedArr[i]=Array.isArray(v)?v.slice(0,16).map(r=>Array.isArray(r)?r.slice(0,3).map(x=>!!x):[]):[]; });
+        if (Array.isArray(data.subMuted))     data.subMuted.forEach((v,i)=>{ if(i<n) metroSubMutedArr[i]=Array.isArray(v)?v.slice(0,16).map(r=>Array.isArray(r)?r.slice(0,MAX_SUBS).map(x=>!!x):[]):[]; });
         if (Array.isArray(data.beatVel))      data.beatVel.forEach((v,i)=>{ if(i<n) metroBeatVelArr[i]=_sanVelRow(v); });
         if (Array.isArray(data.subVel))       data.subVel.forEach((v,i)=>{ if(i<n) metroSubVelArr[i]=_sanSubVelRows(v); });
         if (data.name) { const ni = document.getElementById('metro-setlist-name'); if(ni) ni.value=data.name; }
@@ -3971,14 +4199,14 @@ function decodeSetlistFromHash() {
       const btv = Number(slot.bt);
       metroBeatsArr[idx]     = (Number.isFinite(btv) && btv >= 1 && btv <= 16) ? Math.round(btv) : 4;
       metroIs8thBaseArr[idx] = !!slot['8'];
-      metroGroovesArr[idx]   = ['normal','eighth','sixteenth','shuffle','sixteenth-shuffle'].includes(slot.g) ? slot.g : 'normal';
+      metroGroovesArr[idx]   = VALID_GROOVES.includes(slot.g) ? slot.g : 'normal';
       metroSoundsArr[idx]    = ['beep','wood','hihat','voice','snare','drum'].includes(slot.sn) ? slot.sn : 'beep';
       metroAllAccentArr[idx] = !!slot.aa;
       metroShowPickArr[idx]  = !!slot.sp;
       const srv = Number(slot.sr);
       metroShuffleArr[idx]   = (Number.isFinite(srv) && srv >= 51 && srv <= 80) ? Math.round(srv) : 67;
       if (Array.isArray(slot.bm)) metroBeatMutedArr[idx] = slot.bm.slice(0, 16).map(v => !!v);
-      if (Array.isArray(slot.sm)) metroSubMutedArr[idx]  = slot.sm.slice(0, 16).map(r => Array.isArray(r) ? r.slice(0, 3).map(v => !!v) : []);
+      if (Array.isArray(slot.sm)) metroSubMutedArr[idx]  = slot.sm.slice(0, 16).map(r => Array.isArray(r) ? r.slice(0, MAX_SUBS).map(v => !!v) : []);
       if (Array.isArray(slot.bv)) metroBeatVelArr[idx]   = _sanVelRow(slot.bv);
       if (Array.isArray(slot.sv)) metroSubVelArr[idx]    = _sanSubVelRows(slot.sv);
     });
@@ -4344,17 +4572,11 @@ function setShuffleRatio(val) {
 }
 
 function setSubdivision(val) {
-  // 6/8・7/8 では 8th・8th Shuffle は無効
-  if (is8thBase && (val === 'eighth' || val === 'shuffle')) return;
+  // 6/8・7/8 では 8th・8th Shuffle・3連・6連 は無効
+  if (is8thBase && GROOVES_OFF_IN_8TH_BASE.includes(val)) return;
   // 同じボタンを再タップ → normal に戻す（6/8 ベースも normal）
   groove = (groove === val) ? 'normal' : val;
-  const map = {
-    'eighth': 'subdiv-8th',
-    'sixteenth': 'subdiv-16th',
-    'shuffle': 'subdiv-8sh',
-    'sixteenth-shuffle': 'subdiv-16sh'
-  };
-  Object.entries(map).forEach(([g, id]) => {
+  Object.entries(GROOVE_BTN_IDS).forEach(([g, id]) => {
     const btn = document.getElementById(id);
     if (btn) btn.classList.toggle('selected', groove === g);
   });
@@ -4476,11 +4698,18 @@ function setAllAccent(val) {
 const PICK_SVG_DOWN = '<svg width="12" height="10" viewBox="0 0 12 10" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><polyline points="1,10 1,1 11,1 11,10"/></svg>';
 const PICK_SVG_UP   = '<svg width="12" height="10" viewBox="0 0 12 10" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><polyline points="1,1 6,9 11,1"/></svg>';
 
-// ピッキング方向を返す（isMainBeat=true→常にdown、sub側はgrooveに依存）
-function getPickDir(isMainBeat, subIdx) {
+// ピッキング方向を返す（基本は拍頭がdown、sub側はgrooveに依存）
+// 3連だけはオルタネイトで「ダウン・アップ・ダウン｜アップ・ダウン・アップ」と拍ごとに入れ替わる。
+// 小節の頭では必ずダウンに戻す（小節内の通し番号で数える）
+function getPickDir(isMainBeat, subIdx, beatIdx = 0) {
+  if (groove === 'triplet' && !is8thBase) {
+    const n = beatIdx * 3 + (isMainBeat ? 0 : subIdx + 1);
+    return n % 2 === 0 ? 'down' : 'up';
+  }
   if (isMainBeat) return 'down';
   if (groove === 'eighth' || groove === 'shuffle') return 'up';
   // sixteenth / sixteenth-shuffle: e=up(0) and=down(1) a=up(2)
+  // sextuplet も同じ規則（ダウン・アップを6つ。拍頭は毎回ダウン）
   return subIdx % 2 === 0 ? 'up' : 'down';
 }
 
@@ -4538,7 +4767,8 @@ function renderScoreView() {
   const container = document.getElementById('score-container');
   if (!container || !showScore) return;
 
-  const subs = getSubsPerBeat(); // 0=quarter, 1=eighth, 3=sixteenth
+  const subs = getSubsPerBeat(); // 0=4分, 1=8分, 2=3連, 3=16分, 5=6連
+  const tupNum = subs === 2 ? 3 : subs === 5 ? 6 : 0; // 連符の数字（3連・6連のときだけ）
 
   // 全スロットをフラット配列に
   const slots = [];
@@ -4554,8 +4784,9 @@ function renderScoreView() {
 
   const W = 400;
   const pickPad = showPick ? 18 : 0;          // ピック記号用の上余白
-  const H       = 90 + pickPad;
-  const staffTop = 16 + pickPad, lineGap = 8; // 5線位置
+  const tupPad  = tupNum ? 14 : 0;            // 連符の数字用の上余白
+  const H       = 90 + pickPad + tupPad;
+  const staffTop = 16 + pickPad + tupPad, lineGap = 8; // 5線位置
   const staffBot = staffTop + 4 * lineGap;
   const noteY    = staffTop + 2 * lineGap;    // 中央線
   const stemH    = Math.round(lineGap * 3.5);
@@ -4597,6 +4828,11 @@ function renderScoreView() {
       if (needDoubleBeam) {
         svg += `<line x1="${x0}" y1="${by+beamGap}" x2="${x1}" y2="${by+beamGap}" stroke="#1a1a2e" stroke-width="${beamW}"/>`;
       }
+      // 連符の数字（ピック記号を出しているときは、その上に置く）
+      if (tupNum) {
+        const ny = (showPick ? pickY : stemTop) - 4;
+        svg += `<text x="${(x0 + x1) / 2}" y="${ny}" text-anchor="middle" font-family="Oswald,sans-serif" font-size="13" font-weight="700" font-style="italic" fill="#1a1a2e">${tupNum}</text>`;
+      }
     }
   }
 
@@ -4608,7 +4844,8 @@ function renderScoreView() {
     svg += `<g id="score-slot-${i}" class="score-slot${accentCls}">`;
 
     // is8thBase時は音符レベルを1段上げる（8分→8分休符、16分→16分休符）
-    const restLevel = is8thBase ? subs + 1 : subs;
+    // 3連は8分休符、6連は16分休符（連桁の本数と合わせる）
+    const restLevel = is8thBase ? subs + 1 : subs === 2 ? 1 : subs === 5 ? 3 : subs;
     if (slot.isMuted) {
       // 連桁グループ内：薄い符尾でビームに接続
       if (subs >= 1) {
@@ -4630,7 +4867,7 @@ function renderScoreView() {
       }
       // ピック記号
       if (showPick) {
-        const dir = getPickDir(slot.subIdx === -1, slot.subIdx);
+        const dir = getPickDir(slot.subIdx === -1, slot.subIdx, slot.beatIdx);
         const py = pickY;
         const hw = pickSymHW;
         if (dir === 'down') {
@@ -4728,8 +4965,8 @@ function hideLiveSliderHint() {
 }
 
 function updateSubdivBtnsFor8thBase(disable) {
-  // 6/8・7/8 のとき 8th と 8th Shuffle を無効化（16th・16th Shuffle は常に有効）
-  ['subdiv-8th', 'subdiv-8sh'].forEach(id => {
+  // 6/8・7/8 のとき 8th・8th Shuffle・3連・6連 を無効化（16th・16th Shuffle は常に有効）
+  GROOVES_OFF_IN_8TH_BASE.map(g => GROOVE_BTN_IDS[g]).forEach(id => {
     const btn = document.getElementById(id);
     if (!btn) return;
     if (disable) {
@@ -4752,7 +4989,7 @@ function onBeatSelectChange(val) {
     currentBeat = 0;
     groove = 'normal';
     // サブディビジョンボタンの selected 状態をすべてリセット（8thBase では選択不要）
-    ['subdiv-8th','subdiv-16th','subdiv-8sh','subdiv-16sh'].forEach(id => {
+    Object.values(GROOVE_BTN_IDS).forEach(id => {
       const btn = document.getElementById(id);
       if (btn) btn.classList.remove('selected');
     });
@@ -4778,14 +5015,27 @@ function setBeats(val) {
 }
 
 function getSubsPerBeat() {
+  return _subsFor(groove, is8thBase); // 0=4分, 1=8分/16分(6/8), 2=3連, 3=16分, 5=6連
+}
+
+// 1拍の中で、細分割の音が鳴る位置（拍の長さに対する割合）。音とドットの点灯の両方で使う
+function getSubOffsets() {
+  const r = shuffleRatio;
   if (is8thBase) {
-    // 6/8・7/8: 各拍（8分音符）を16分音符に分割 → 1サブ/拍
-    if (groove === 'sixteenth' || groove === 'sixteenth-shuffle') return 1;
-    return 0; // normalベース = サブなし
+    // 6/8・7/8: 各拍（8分音符）の中間に16分音符サブ 1つ
+    if (groove === 'sixteenth') return [1 / 2];
+    if (groove === 'sixteenth-shuffle') return [r];
+    return [];
   }
-  if (groove === 'eighth' || groove === 'shuffle') return 1;
-  if (groove === 'sixteenth' || groove === 'sixteenth-shuffle') return 3;
-  return 0;
+  switch (groove) {
+    case 'eighth':            return [1 / 2];
+    case 'shuffle':           return [r];
+    case 'triplet':           return [1 / 3, 2 / 3];
+    case 'sixteenth':         return [1 / 4, 1 / 2, 3 / 4];
+    case 'sixteenth-shuffle': return [r / 2, 1 / 2, 1 / 2 + r / 2];
+    case 'sextuplet':         return [1 / 6, 2 / 6, 3 / 6, 4 / 6, 5 / 6];
+    default:                  return [];
+  }
 }
 
 function resetMuteState() {
@@ -4800,29 +5050,546 @@ function resetMuteState() {
   }
 }
 
-// 長押しで強弱を「標準→中→弱→標準」と切り替える（タップはこれまでどおりON/OFF）
-function cycleBeatVel(i) {
-  beatVel[i] = ((beatVel[i] || 0) + 1) % 3;
-  _applyVelClass(document.getElementById('bdot-' + i), beatVel[i]);
-  _showVelToast(beatVel[i]);
-  autoSaveMetroSlot();
-}
-function cycleSubVel(i, j) {
-  if (!Array.isArray(subVel[i])) subVel[i] = [];
-  subVel[i][j] = ((subVel[i][j] || 0) + 1) % 3;
-  _applyVelClass(document.getElementById('sdot-' + i + '-' + j), subVel[i][j]);
-  _showVelToast(subVel[i][j]);
-  autoSaveMetroSlot();
-}
 function _applyVelClass(el, lv) {
   if (!el) return;
   el.classList.toggle('vel-mid', lv === 1);
   el.classList.toggle('vel-soft', lv === 2);
 }
-function _showVelToast(lv) {
-  showToast(['強弱：標準', '強弱：中（少し小さく）', '強弱：弱（小さく）'][lv] || '');
+
+// ===== 強弱の画面（MIDIのベロシティ風） =====
+// ドットの長押し、またはTIME SIG行の「強弱」ボタンで開く。棒を指でなぞると高さ（強・中・弱・OFF）が変わる。
+// 画面の段階 L：3=強(vel 0) / 2=中(vel 1) / 1=弱(vel 2) / 0=OFF(ミュート)。
+// 保存形式はこれまでと同じ（beatMuted/subMuted と beatVel/subVel の組み合わせ）なので、
+// 保存・共有URL・CSV・JSONには手を入れずに済む。
+const VEL_LANE_H = [0, 34, 64, 100];          // 段階ごとの棒の高さ（%）
+let velLaneOpen = false;
+let _velLaneCells = [];                       // [{b, s}] s=-1 はメインの拍
+let _velDrag = null;                          // なぞり中の状態
+let _velDirty = false;
+
+function _cellLevel(b, s) {
+  if (s < 0) return beatMuted[b] ? 0 : 3 - (beatVel[b] || 0);
+  const m = subMuted[b] && subMuted[b][s];
+  return m ? 0 : 3 - ((subVel[b] && subVel[b][s]) || 0);
 }
-// ドットに「タップ＝ON/OFF、長押し＝強弱」を付ける。
+function _cellName(b, s) {
+  const subs = getSubsPerBeat();
+  if (s < 0) return (b + 1) + '拍目';
+  if (subs === 1) return (b + 1) + '拍目のウラ';
+  return (b + 1) + '拍目の' + (s + 2) + 'つ目';
+}
+// 1マスの段階を変える。変わったら true
+function _setCellLevel(b, s, L) {
+  if (_cellLevel(b, s) === L) return false;
+  const muted = L === 0;
+  if (s < 0) {
+    beatMuted[b] = muted;
+    if (!muted) beatVel[b] = 3 - L;
+    const d = document.getElementById('bdot-' + b);
+    if (d) { d.classList.toggle('muted', muted); _applyVelClass(d, beatVel[b] || 0); }
+  } else {
+    if (!Array.isArray(subMuted[b])) subMuted[b] = [];
+    if (!Array.isArray(subVel[b])) subVel[b] = [];
+    subMuted[b][s] = muted;
+    if (!muted) subVel[b][s] = 3 - L;
+    const el = document.getElementById('sdot-' + b + '-' + s);
+    if (el) { el.classList.toggle('muted', muted); _applyVelClass(el, subVel[b][s] || 0); }
+  }
+  _velDirty = true;
+  _paintVelBar(_velLaneCells.findIndex(c => c.b === b && c.s === s));
+  return true;
+}
+function _paintVelBar(idx) {
+  const c = _velLaneCells[idx];
+  const bar = document.getElementById('vbar-' + idx);
+  if (!c || !bar) return;
+  const L = _cellLevel(c.b, c.s);
+  bar.classList.toggle('off', L === 0);
+  bar.querySelector('.vbar-fill').style.height = VEL_LANE_H[L] + '%';
+}
+function renderVelLane() {
+  const wrap = document.getElementById('vel-lane-bars');
+  if (!wrap) return;
+  const subs = getSubsPerBeat();
+  _velLaneCells = [];
+  let html = '';
+  for (let b = 0; b < beats; b++) {
+    for (let s = -1; s < subs; s++) {
+      const idx = _velLaneCells.length;
+      _velLaneCells.push({ b, s });
+      const cls = 'vbar' + (s < 0 ? ' beat-start' : ' sub') + (s < 0 && b === 0 ? ' accent' : '');   // ドットと同じく赤は1拍目だけ
+      html += `<div class="${cls}" id="vbar-${idx}"><div class="vbar-track"><div class="vbar-fill"></div></div>` +
+              `<div class="vbar-num">${s < 0 ? (b + 1) : ''}</div></div>`;
+    }
+  }
+  wrap.innerHTML = html;
+  wrap.classList.toggle('many', _velLaneCells.length > 28); // 6連など棒が多いときは間隔を詰める
+  _velLaneCells.forEach((_, i) => _paintVelBar(i));
+  // ひな形ボタン（その拍子・細分割で意味のあるものだけ出す）
+  const pre = document.getElementById('vel-lane-presets');
+  if (pre) {
+    const list = [['all', '全部 ON・強'], ['one', '1拍目を強く']];
+    if (subs > 0) list.push(['back', subs === 1 ? '裏を弱く' : '拍の頭だけ強く']);
+    if (!is8thBase && beats % 2 === 0) list.push(['two4', '2・4拍を強く']);
+    pre.innerHTML = list.map(([k, t]) => `<button type="button" data-preset="${k}">${t}</button>`).join('');
+    pre.querySelectorAll('button').forEach(btn => btn.onclick = () => applyVelPreset(btn.dataset.preset));
+  }
+}
+function applyVelPreset(kind) {
+  const subs = getSubsPerBeat();
+  for (let b = 0; b < beats; b++) {
+    for (let s = -1; s < subs; s++) {
+      const cur = _cellLevel(b, s);
+      let L;
+      if (kind === 'all') L = 3;
+      else if (cur === 0) continue;   // 「全部 ON」以外はOFFにしたマスをそのまま残す
+      else if (kind === 'one')  L = s < 0 ? (b === 0 ? 3 : 2) : 1;
+      else if (kind === 'back') L = s < 0 ? 3 : 1;
+      else if (kind === 'two4') L = s < 0 ? (b % 2 === 1 ? 3 : 2) : 1;
+      else continue;
+      _setCellLevel(b, s, L);
+    }
+  }
+  const btn = document.querySelector(`#vel-lane-presets [data-preset="${kind}"]`);
+  _setVelReadout((btn ? btn.textContent : '') + ' にしました');
+  _commitVelChanges();
+}
+function _setVelReadout(t) {
+  const r = document.getElementById('vel-lane-read');
+  if (r) r.textContent = t;
+}
+function _commitVelChanges() {
+  if (!_velDirty) return;
+  _velDirty = false;
+  dismissHint('beat-tap-hint', 'tsg-hint-tap-seen');
+  autoSaveMetroSlot();
+  if (showScore) renderScoreView();
+}
+function _velLevelFromT(t) { return t < 0.17 ? 0 : t < 0.49 ? 1 : t < 0.82 ? 2 : 3; }
+// 指の位置 → どの棒の、どの段階か
+function _velHit(x, y) {
+  const wrap = document.getElementById('vel-lane-bars');
+  const bars = wrap.children;
+  if (!bars.length) return null;
+  let idx = 0, best = Infinity;
+  for (let i = 0; i < bars.length; i++) {
+    const r = bars[i].getBoundingClientRect();
+    const d = x < r.left ? r.left - x : x > r.right ? x - r.right : 0;
+    if (d < best) { best = d; idx = i; }
+    if (d === 0) break;
+  }
+  const tr = bars[idx].querySelector('.vbar-track').getBoundingClientRect();
+  const t = 1 - (y - tr.top) / tr.height;   // 下=0・上=1
+  return { idx, L: _velLevelFromT(t), t };
+}
+function _velApplyHit(h) {
+  const c = _velLaneCells[h.idx];
+  if (!c) return;
+  _setCellLevel(c.b, c.s, h.L);
+  _setVelReadout(_cellName(c.b, c.s) + '：' + ['OFF', '弱', '中', '強'][h.L]);
+}
+function _initVelLane() {
+  const wrap = document.getElementById('vel-lane-bars');
+  if (!wrap || wrap._velInit) return;
+  wrap._velInit = true;
+  wrap.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    try { wrap.setPointerCapture(e.pointerId); } catch (_) {}
+    const h = _velHit(e.clientX, e.clientY);
+    if (!h) return;
+    _velDrag = { id: e.pointerId, last: h };
+    _velApplyHit(h);
+  });
+  wrap.addEventListener('pointermove', e => {
+    if (!_velDrag || e.pointerId !== _velDrag.id) return;
+    const h = _velHit(e.clientX, e.clientY);
+    if (!h) return;
+    // 素早くなぞると途中の棒を飛ばすので、前の位置との間を順に埋める
+    const a = _velDrag.last;
+    if (Math.abs(h.idx - a.idx) > 1) {
+      const dir = h.idx > a.idx ? 1 : -1;
+      for (let k = a.idx + dir; k !== h.idx; k += dir) {
+        const t = a.t + (h.t - a.t) * (k - a.idx) / (h.idx - a.idx);
+        _velApplyHit({ idx: k, t, L: _velLevelFromT(t) });
+      }
+    }
+    _velApplyHit(h);
+    _velDrag.last = h;
+  });
+  const end = e => {
+    if (!_velDrag || e.pointerId !== _velDrag.id) return;
+    _velDrag = null;
+    _commitVelChanges();
+  };
+  wrap.addEventListener('pointerup', end);
+  wrap.addEventListener('pointercancel', end);
+  wrap.addEventListener('lostpointercapture', end);
+  wrap.addEventListener('contextmenu', e => e.preventDefault());
+  // 画面の外をタップしたら閉じる（その操作自体はそのまま効く）
+  document.addEventListener('pointerdown', e => {
+    if (!velLaneOpen) return;
+    if (e.target.closest && e.target.closest('#vel-lane, #vel-btn, .beat-dot, .beat-sub-dot')) return;
+    closeVelLane();
+  }, true);
+  document.addEventListener('keydown', e => { if (velLaneOpen && e.key === 'Escape') closeVelLane(); });
+}
+function openVelLane() {
+  _initVelLane();
+  velLaneOpen = true;
+  renderVelLane();
+  _setVelReadout('棒を指でなぞって調整');
+  const lane = document.getElementById('vel-lane');
+  if (lane) {
+    lane.hidden = false;
+    const top = lane.getBoundingClientRect().top;
+    if (top < 4) window.scrollBy(0, top - 8);
+  }
+  const btn = document.getElementById('vel-btn');
+  if (btn) btn.classList.add('vel-open');
+  dismissHint('beat-tap-hint', 'tsg-hint-tap-seen');
+}
+function closeVelLane() {
+  _velDrag = null;
+  _commitVelChanges();
+  velLaneOpen = false;
+  const lane = document.getElementById('vel-lane');
+  if (lane) lane.hidden = true;
+  const btn = document.getElementById('vel-btn');
+  if (btn) btn.classList.remove('vel-open');
+}
+// 再生中、いま鳴ったマスの棒をうっすら光らせる
+function _flashVelBar(b, s) {
+  document.querySelectorAll('.vbar.playing').forEach(v => v.classList.remove('playing'));
+  const idx = _velLaneCells.findIndex(c => c.b === b && c.s === s);
+  const bar = document.getElementById('vbar-' + idx);
+  if (bar) bar.classList.add('playing');
+}
+function toggleVelLane(e) {
+  if (e) e.stopPropagation();
+  if (velLaneOpen) closeVelLane(); else openVelLane();
+}
+// ===== RHYTHM DRILLS（メトロノームでできる練習の一覧。中では「ひな形＝preset」と呼ぶ） =====
+// pat：拍ごとにスペースで区切り、1拍の中は「拍の頭＋細分割」の順に1文字ずつ。
+//   X＝強　m＝中　w＝弱　-＝OFF（鳴らさない）
+// train：練習機能。書いていないものはOFFにそろえる（前のひな形の設定が残らないように）
+//   gap:[鳴らす小節, 休む小節]　rand:[消える率%, 連続の上限]　prog:[間隔(小節), 上昇BPM, 目標BPM]　anchor:何小節ごと　count:拍カウント
+const PRESET_CATS = [
+  { id: 'feel',   name: '拍の感じ方を変える' },
+  { id: 'stroke', name: 'ストローク・カッティング' },
+  { id: 'trip',   name: '3連・シャッフル' },
+  { id: 'sext',   name: '6連・速いフレーズ' },
+  { id: 'poly',   name: 'リズムの錯覚・ポリリズム' },
+  { id: 'keep',   name: 'テンポキープの特訓' }
+];
+const PRACTICE_PRESETS = [
+  // ---- 拍の感じ方を変える ----
+  { id: 'back24', cat: 'feel', lv: 1, name: '2・4拍だけ鳴らす', bpm: 80, g: 'normal', pat: '- X - X',
+    desc: 'バックビート（2・4拍目）だけが鳴ります。1・3拍目は自分で感じて弾きます。',
+    tip: '足で4拍を踏みながら、鳴る音に合わせて「ツー」「フォー」と口で言うと入りやすくなります。' },
+  { id: 'only1', cat: 'feel', lv: 1, name: '1拍目だけ鳴らす', bpm: 80, g: 'normal', pat: 'X - - -',
+    desc: '小節の頭だけ鳴ります。2〜4拍目は自分で数えます。テンポキープの第一歩です。',
+    tip: 'BPMを下げるほど音の間が長くなり、むしろ難しくなります。60くらいまで下げても崩れなければ本物です。' },
+  { id: 'offbeat', cat: 'feel', lv: 2, name: '裏拍だけ鳴らす', bpm: 90, g: 'eighth', pat: '-X -X -X -X',
+    desc: 'クリックが8分の裏だけで鳴ります。表拍は自分で出します。カッティングのノリに直結する練習です。',
+    tip: '裏に引っぱられて表と裏が入れ替わったら、いったん止めて「1と2と」と声に出して入り直しましょう。' },
+  { id: 'headless', cat: 'feel', lv: 2, name: '頭抜き（1拍目なし）', bpm: 90, g: 'normal', pat: '- X X X', train: { anchor: 4 },
+    desc: '1拍目だけが鳴りません。4小節に1回だけ1拍目が鳴るので、ずれていないか確かめられます。',
+    tip: '1拍目で「ジャーン」と強く弾くと、自分で小節の頭を作る感覚がつかめます。' },
+  // ---- ストローク・カッティング（TSGのストローク教材と同じパターン） ----
+  { id: 'st12', cat: 'stroke', lv: 1, name: 'ストローク1-2', bpm: 110, g: 'eighth', pick: true, pat: 'X- XX -X XX',
+    desc: 'TSGの基本ストローク「1-2」のリズムです。鳴っていないところも、腕は止めずに空振りします。',
+    tip: 'ピック表示がONになっています。ダウン・アップの向きはずっと同じ周期で、変わるのは「弦に当てるかどうか」だけです。' },
+  { id: 'st12h', cat: 'stroke', lv: 1, name: 'ストローク1-2（ハネ）', bpm: 110, g: 'shuffle', pick: true, pat: 'X- XX -X XX',
+    desc: '「1-2」をハネたリズムにしたものです。同じ形のまま、アップだけ後ろにずらします。',
+    tip: 'イーブンの「1-2」と交互に鳴らすと、ハネの正体がよく分かります。' },
+  { id: 'st22', cat: 'stroke', lv: 2, name: 'ストローク2-2', bpm: 85, g: 'sixteenth', pick: true, pat: 'X-X- X-XX XXX- X-XX',
+    desc: 'TSGのストローク「2-2」。16分のストロークです。',
+    tip: '腕は16分でずっと振り続けます。最初はBPM 60くらいからでOKです。' },
+  { id: 'st3', cat: 'stroke', lv: 2, name: 'ストローク3', bpm: 85, g: 'sixteenth', pick: true, pat: 'X--X XXX- -XX- X-XX',
+    desc: 'TSGのストローク「3」。3拍目の頭を抜く、16分のシンコペーションです。',
+    tip: '3拍目の頭は空振りのダウン。腕の振りを止めると、次のアップが遅れます。' },
+  { id: 'ura16', cat: 'stroke', lv: 2, name: '16分の「ウラ」だけ', bpm: 70, g: 'sixteenth', pick: true, pat: '-X-X -X-X -X-X -X-X',
+    desc: '16分の2つ目と4つ目（アップの位置）だけが鳴ります。',
+    tip: '鳴る音にアップで当て、間のダウンは空振り。空ピッキングでも腕を止めない感覚が身につきます。' },
+  { id: 'hane16', cat: 'stroke', lv: 3, name: 'ハネる16分', bpm: 85, g: 'sixteenth-shuffle', sr: 62, pick: true, pat: 'X--X XXX- -XX- X-XX',
+    desc: '「ストローク3」を16分のハネにしたものです。ファンクやR&Bのカッティングのノリです。',
+    tip: 'Shuffle Feelのスライダーで、ハネの強さを変えられます。60%前後の軽いハネから始めましょう。' },
+  // ---- 3連・シャッフル ----
+  { id: 'tri_mid', cat: 'trip', lv: 1, name: '3連の真ん中を抜く', bpm: 90, g: 'triplet', pat: 'X-X X-X X-X X-X',
+    desc: '3連の真ん中を抜くと、シャッフル（ハネ）になります。',
+    tip: 'このあと「8th Shuffle」（67%）に切り替えて聞き比べると、同じリズムだと耳で分かります。' },
+  { id: 'tri_3rd', cat: 'trip', lv: 2, name: '3連の3つ目だけ', bpm: 80, g: 'triplet', pick: true, pat: '--X --X --X --X',
+    desc: 'ハネのウラの位置だけが鳴ります。',
+    tip: '表拍を足で踏み、鳴る音に合わせて弾きます。ハネのウラが早くなりがちな人に効きます。' },
+  { id: 'blues128', cat: 'trip', lv: 1, name: 'スローブルース（12/8）', bpm: 60, g: 'triplet', snd: 'drum', pat: 'Xww Xww Xww Xww',
+    desc: '4/4＋3連で作った12/8のドラムです。キックとスネアの上で、ハイハットが3連を刻みます。',
+    tip: 'BPMは付点4分（1拍＝3連3つ）の速さです。ブルースのセッションの練習にそのまま使えます。' },
+  { id: 'tri2beat', cat: 'trip', lv: 2, name: '2拍3連を体感', bpm: 70, g: 'triplet', pat: 'X-X -X- X-X -X-',
+    desc: '3連のマスを1つおきに鳴らすと、2拍に3つの「2拍3連」になります。',
+    tip: 'ドットを見ながら、1拍目と3拍目の頭で4分とそろうことを確かめましょう。' },
+  // ---- 6連・速いフレーズ ----
+  { id: 'sx_33', cat: 'sext', lv: 2, name: '6連を3つずつ', bpm: 60, g: 'sextuplet', pat: 'XwwXww XwwXww XwwXww XwwXww',
+    desc: '6連の1つ目と4つ目を強くすると、3連が2つ並んだ感じになります。速弾きの区切り方の基本です。',
+    tip: '「タタタ・タタタ」と2つのまとまりで感じると、速くても崩れにくくなります。' },
+  { id: 'sx_222', cat: 'sext', lv: 3, name: '6連を2つずつ', bpm: 60, g: 'sextuplet', pat: 'XwXwXw XwXwXw XwXwXw XwXwXw',
+    desc: '2つずつ強くすると、1拍の中に3つのまとまり（3連）が聞こえます。',
+    tip: '同じ6つの音でも、区切り方で別のリズムに聞こえます。「6連を3つずつ」と交互に試してみましょう。' },
+  { id: 'sx_slow', cat: 'sext', lv: 2, name: '6連のゆっくり練習', bpm: 50, g: 'sextuplet', pat: 'Xwwwww Xwwwww Xwwwww Xwwwww',
+    desc: '拍の頭だけ強い6連を、BPM 50から。速弾きの土台づくりです。',
+    tip: '正確に弾けたら、プログレッシブテンポで少しずつ上げていきましょう。' },
+  // ---- リズムの錯覚・ポリリズム ----
+  { id: 'poly_d8', cat: 'poly', lv: 3, name: '付点8分のポリリズム', bpm: 114, g: 'sixteenth', pat: 'X--X --X- -X-- X---',
+    desc: '16分を3つずつ区切ると、付点8分の流れが4拍子の上に重なります。ディレイを使ったギターでおなじみの響きです。',
+    tip: '足は4分を踏み続け、鳴る音は手拍子でなぞります。小節の頭でまたそろうのを確かめましょう。' },
+  { id: 'poly_332', cat: 'poly', lv: 2, name: '3・3・2のまとまり', bpm: 100, g: 'eighth', pat: 'Xw wX ww Xw',
+    desc: '8分を3＋3＋2に区切ったアクセントです。ラテンやロックのリフでよく出てきます。',
+    tip: '「タッタッ・タッタッ・タッ」と口で言いながら。強い音だけを弾く練習も効果的です。' },
+  { id: 'hemiola', cat: 'poly', lv: 3, name: '3拍子の中の2拍子（ヘミオラ）', bpm: 90, ts: '3', g: 'eighth', pat: 'Xw wX ww',
+    desc: '3/4拍子の6つの8分を、3つずつ区切って強くします。3拍子なのに2拍子に聞こえる、不思議なリズムです。',
+    tip: 'ワルツの3拍子とこの2拍子を行き来できると、クラシックやジャズワルツで迷わなくなります。' },
+  // ---- テンポキープの特訓 ----
+  { id: 'gap11', cat: 'keep', lv: 1, name: '1小節鳴る・1小節休む', bpm: 80, g: 'normal', pat: 'X X X X', train: { gap: [1, 1] },
+    desc: '1小節鳴って、1小節は無音。これをくり返します（Gap Click）。',
+    tip: '無音のあいだも足でカウント。次の小節の頭でクリックと合えば合格です。慣れたら「休む」を2小節・4小節に。' },
+  { id: 'rand30', cat: 'keep', lv: 2, name: 'ランダムで消える', bpm: 90, g: 'normal', pat: 'X X X X', train: { rand: [30, 2] },
+    desc: 'クリックがランダムに消えます。いつ消えても、同じテンポで弾き続ける練習です。',
+    tip: '「%」を50くらいまで上げると、かなり手ごわくなります。' },
+  { id: 'prog', cat: 'keep', lv: 1, name: 'だんだん速く', bpm: 80, g: 'normal', pat: 'X X X X', train: { prog: [4, 4, 120] },
+    desc: '4小節ごとにBPMが4ずつ上がり、120で止まります。速い曲への準備です。',
+    tip: '途中で崩れたら、崩れなかった一番速いテンポが今の実力。そこを次の練習の出発点にしましょう。' },
+  { id: 'anchor4', cat: 'keep', lv: 3, name: '4小節に1回だけ確認', bpm: 80, g: 'normal', pat: '- - - -', train: { anchor: 4 },
+    desc: '4小節に1回、1拍目だけが鳴ります。あとは全部、自分の中で数える上級の確認法です。',
+    tip: '1拍目でクリックと自分の音が重なればOK。ずれる人はBPMを下げるか、「1拍目だけ鳴らす」に戻りましょう。' }
+];
+const PRESET_LV = { 1: '初級', 2: '中級', 3: '上級' };
+const PRESET_GROOVE_NAME = { normal: '4分', eighth: '8分', shuffle: '8分ハネ', sixteenth: '16分', 'sixteenth-shuffle': '16分ハネ', triplet: '3連', sextuplet: '6連' };
+
+// 細分割の数（拍子・グルーブから。getSubsPerBeat の中身と同じ規則）
+function _subsFor(g, is8) {
+  if (is8) return (g === 'sixteenth' || g === 'sixteenth-shuffle') ? 1 : 0;
+  return ({ eighth: 1, shuffle: 1, triplet: 2, sixteenth: 3, 'sixteenth-shuffle': 3, sextuplet: 5 })[g] || 0;
+}
+// pat の文字列を、ミュートと強弱の配列にする
+function _parsePresetPat(p) {
+  const ts = p.ts || '4';
+  const is8 = ts === '6.8' || ts === '7.8';
+  const nb = ts === '6.8' ? 6 : ts === '7.8' ? 7 : +ts;
+  const subs = _subsFor(p.g || 'normal', is8);
+  const groups = p.pat.trim().split(/\s+/);
+  const lv = c => c === 'm' ? 1 : c === 'w' ? 2 : 0;
+  const bm = [], sm = [], bv = [], sv = [];
+  for (let b = 0; b < nb; b++) {
+    const gs = (groups[b] || 'X').padEnd(1 + subs, '-');
+    bm.push(gs[0] === '-'); bv.push(lv(gs[0]));
+    const rm = [], rv = [];
+    for (let s = 0; s < subs; s++) { rm.push(gs[1 + s] === '-'); rv.push(lv(gs[1 + s])); }
+    sm.push(rm); sv.push(rv);
+  }
+  return { is8, nb, subs, bm, sm, bv, sv };
+}
+
+let _presetUndo = null;
+// 元に戻すための控え（今選んでいる曲の中身と、練習機能の状態）
+function _snapshotForPreset() {
+  const i = metroSelectedSlot;
+  const cp = v => JSON.parse(JSON.stringify(v === undefined ? null : v));
+  return {
+    i,
+    slot: { b: metroSlots[i], bt: metroBeatsArr[i], g: metroGroovesArr[i], e8: metroIs8thBaseArr[i], sr: metroShuffleArr[i],
+            sn: metroSoundsArr[i], aa: metroAllAccentArr[i], pk: metroShowPickArr[i],
+            bm: cp(metroBeatMutedArr[i]), sm: cp(metroSubMutedArr[i]), bv: cp(metroBeatVelArr[i]), sv: cp(metroSubVelArr[i]) },
+    train: { gapOn: gapEnabled || _gapPending, gap: [gapPlayBars, gapMuteBars], randOn: randEnabled, rand: [randRate, randMaxRun],
+             progOn: progEnabled, prog: [progIntervalBars, progStepBpm, progTargetBpm], anchorOn: anchorEnabled, anchor: anchorEveryBars, count: beatCountOn }
+  };
+}
+// 練習機能をまとめて合わせる（値を先に入れてから ON/OFF をそろえる）
+function _setTrainState(t) {
+  setGapPlay(t.gap[0]); setGapMute(t.gap[1]);
+  setRandRate(t.rand[0]); setRandMaxRun(t.rand[1]);
+  setProgInterval(t.prog[0]); setProgStep(t.prog[1]); setProgTarget(t.prog[2]);
+  setAnchorEvery(t.anchor);
+  if (!!t.gapOn !== (gapEnabled || _gapPending)) toggleGap();
+  if (!!t.randOn !== randEnabled) toggleRand();
+  if (!!t.progOn !== progEnabled) toggleProg();
+  if (!!t.anchorOn !== anchorEnabled) toggleAnchor();
+  if (!!t.count !== beatCountOn) toggleBeatCount();
+}
+function _writeSlot(i, s) {
+  metroSlots[i] = s.b; metroBeatsArr[i] = s.bt; metroGroovesArr[i] = s.g; metroIs8thBaseArr[i] = s.e8;
+  metroShuffleArr[i] = s.sr; metroSoundsArr[i] = s.sn; metroAllAccentArr[i] = s.aa; metroShowPickArr[i] = s.pk;
+  metroBeatMutedArr[i] = s.bm || []; metroSubMutedArr[i] = s.sm || []; metroBeatVelArr[i] = s.bv || []; metroSubVelArr[i] = s.sv || [];
+}
+
+// ひな形を読み込む：今選んでいる曲に入れて、画面に反映する
+function applyPracticePreset(id) {
+  const p = PRACTICE_PRESETS.find(x => x.id === id);
+  if (!p) return;
+  const before = _snapshotForPreset();  // 自動保存の前（空のスロットなら空のまま）を控える
+  autoSaveMetroSlot();                  // 今の画面を曲に書き込んでから控える（画面を戻すのに使う）
+  const undo = _snapshotForPreset();
+  undo.raw = before.slot;
+  const r = _parsePresetPat(p);
+  const anyVel = r.bv.some(v => v) || r.sv.some(row => row.some(v => v));
+  _writeSlot(metroSelectedSlot, {
+    b: p.bpm, bt: r.nb, g: p.g || 'normal', e8: r.is8, sr: p.sr || 67, sn: p.snd || 'wood',
+    aa: p.aa !== false, pk: !!p.pick, bm: r.bm, sm: r.sm, bv: anyVel ? r.bv : [], sv: anyVel ? r.sv : []
+  });
+  applyMetroSlot(metroSelectedSlot);
+  const t = p.train || {};
+  _setTrainState({
+    gapOn: !!t.gap, gap: t.gap || [gapPlayBars, gapMuteBars],
+    randOn: !!t.rand, rand: t.rand || [randRate, randMaxRun],
+    progOn: !!t.prog, prog: t.prog || [progIntervalBars, progStepBpm, progTargetBpm],
+    anchorOn: !!t.anchor, anchor: t.anchor || anchorEveryBars, count: !!t.count
+  });
+  saveMetroSetlist();
+  closePresetModal();
+  _armUndo(undo);
+  showDrillToast(p);
+}
+// 「元に戻す」の控えに、どのリストの何番の曲か・ボタンを作り直した回数を添える
+function _armUndo(u) {
+  renderMetroSlots();                   // ボタンのBPM・拍子の表示を新しい中身に合わせる
+  u.listId = metroCurrentListId;
+  u.gen = _slotsGen;
+  _presetUndo = u;
+}
+function undoPracticePreset() {
+  const u = _presetUndo;
+  if (!u) return;
+  _presetUndo = null;
+  // 読み込んだ後に、リストの切替・並べ替え・ファイルの読込・曲の選び直しがあったら戻さない（別の曲を上書きしないため）
+  if (u.listId !== metroCurrentListId || u.gen !== _slotsGen || u.i !== metroSelectedSlot) { hideDrillToast(); return; }
+  _writeSlot(u.i, u.slot);
+  applyMetroSlot(u.i);
+  if (u.raw && u.raw.b === null) _writeSlot(u.i, u.raw);   // 空のスロットだった時は、空に戻す（画面は読み込む前のまま）
+  _setTrainState(u.train);
+  saveMetroSetlist();
+  renderMetroSlots();
+  hideDrillToast();
+  _refreshSimpleBtn();
+}
+
+// 読み込んだ直後だけ、画面の下に「元に戻す」を小さく出す（6秒で消える）
+let _drillToastTimer = null;
+function showDrillToast(p, rest = 'を読み込みました') {
+  const el = document.getElementById('drill-toast');
+  if (!el) return;
+  // 名前のまとまりは途中で切らず、「を読み込みました」の前でだけ折り返す
+  const msg = document.getElementById('drill-toast-msg');
+  msg.textContent = '';
+  const nm = document.createElement('span');
+  nm.className = 'drill-toast-name';
+  nm.textContent = '「' + p.name + '」';
+  msg.append(nm, rest);
+  el.hidden = false;
+  clearTimeout(_drillToastTimer);
+  _drillToastTimer = setTimeout(hideDrillToast, 6000);
+}
+function hideDrillToast() {
+  clearTimeout(_drillToastTimer);
+  const el = document.getElementById('drill-toast');
+  if (el) el.hidden = true;
+  _presetUndo = null;
+}
+
+// ===== シンプルなメトロノームに戻す =====
+// 4/4・細分割なし・全部ON・強弱は標準・ピック表示OFF・練習機能はすべてOFF。
+// BPM は練習中のテンポなのでそのまま。音色は Drum だけ Beep に戻し、好みの音（Wood など）は残す。
+function _isSimpleState() {
+  const any = a => Array.isArray(a) && a.some(v => Array.isArray(v) ? v.some(Boolean) : !!v);
+  return beats === 4 && !is8thBase && groove === 'normal' && !any(beatMuted) && !any(subMuted)
+    && !any(beatVel) && !any(subVel) && !showPick && currentSound !== 'drum'
+    && !(gapEnabled || _gapPending) && !randEnabled && !progEnabled && !anchorEnabled && !beatCountOn;
+}
+// 普通の状態から外れている時だけ、入口の横に「リセット」を出す
+function _refreshSimpleBtn() {
+  const b = document.getElementById('drill-reset');
+  if (!b) return;
+  b.hidden = _isSimpleState();
+  b.parentElement.classList.toggle('has-reset', !b.hidden);
+}
+function resetToSimpleMetronome() {
+  autoSaveMetroSlot();
+  closePresetModal();
+  if (_isSimpleState()) return;          // もう普通の状態なら何もしない
+  const undo = _snapshotForPreset();
+  const i = metroSelectedSlot;
+  _writeSlot(i, {
+    b: bpm, bt: 4, g: 'normal', e8: false, sr: metroShuffleArr[i] || 67,
+    sn: currentSound === 'drum' ? 'beep' : currentSound, aa: allAccent, pk: false, bm: [], sm: [], bv: [], sv: []
+  });
+  applyMetroSlot(i);
+  _setTrainState({
+    gapOn: false, gap: [gapPlayBars, gapMuteBars], randOn: false, rand: [randRate, randMaxRun],
+    progOn: false, prog: [progIntervalBars, progStepBpm, progTargetBpm], anchorOn: false, anchor: anchorEveryBars, count: false
+  });
+  saveMetroSetlist();
+  _armUndo(undo);
+  _refreshSimpleBtn();
+  showDrillToast({ name: 'シンプルなメトロノーム' }, 'に戻しました');
+}
+// 練習機能のON/OFFは autoSaveMetroSlot を通らないので、切り替えのたびにリセットの出し入れを見直す
+['toggleGap', 'toggleRand', 'toggleProg', 'toggleAnchor', 'toggleBeatCount', 'applyMetroSlot'].forEach(name => {
+  const f = window[name];
+  if (typeof f !== 'function') return;
+  window[name] = function () { const r = f.apply(this, arguments); _refreshSimpleBtn(); return r; };
+});
+
+// 一覧の画面
+function _presetMiniDots(p) {
+  const r = _parsePresetPat(p);
+  let h = '';
+  for (let b = 0; b < r.nb; b++) {
+    const cell = (off, v, beat) => `<i class="${beat ? 'pd-b' : 'pd-s'}${off ? ' off' : v === 2 ? ' w' : v === 1 ? ' m' : ''}${beat && b === 0 ? ' first' : ''}"></i>`;
+    h += `<span class="pd-g">${cell(r.bm[b], r.bv[b], true)}${r.sm[b].map((m, s) => cell(m, r.sv[b][s], false)).join('')}</span>`;
+  }
+  return h;
+}
+function renderPresetList() {
+  const list = document.getElementById('preset-list');
+  const chips = document.getElementById('preset-chips');
+  if (!list || list.dataset.built) return;
+  const tsName = p => ({ '6.8': '6/8', '7.8': '7/8' })[p.ts] || ((p.ts || '4') + '/4');
+  list.innerHTML = PRESET_CATS.map(c => {
+    const items = PRACTICE_PRESETS.filter(p => p.cat === c.id);
+    return `<div class="preset-cat" id="pcat-${c.id}"><div class="modal-section-title">${c.name}</div>` +
+      items.map(p => `<button type="button" class="preset-card" data-id="${p.id}">
+        <span class="pc-top"><span class="pc-name">${p.name}</span><span class="pc-lv lv${p.lv}">${PRESET_LV[p.lv]}</span></span>
+        <span class="pc-dots">${_presetMiniDots(p)}</span>
+        <span class="pc-meta">BPM ${p.bpm}・${tsName(p)}・${PRESET_GROOVE_NAME[p.g || 'normal']}${p.snd === 'drum' ? '・Drum' : ''}</span>
+        <span class="pc-desc">${p.desc}</span>
+        <span class="pc-tip">💡 ${p.tip}</span>
+      </button>`).join('') + '</div>';
+  }).join('');
+  list.querySelectorAll('.preset-card').forEach(b => b.onclick = () => applyPracticePreset(b.dataset.id));
+  if (chips) {
+    chips.innerHTML = PRESET_CATS.map(c => `<button type="button" data-cat="${c.id}">${c.name}</button>`).join('');
+    chips.querySelectorAll('button').forEach(b => b.onclick = () => {
+      const t = document.getElementById('pcat-' + b.dataset.cat);
+      if (t) t.scrollIntoView({ block: 'start' });
+    });
+  }
+  list.dataset.built = '1';
+}
+function openPresetModal() {
+  renderPresetList();
+  const m = document.getElementById('preset-modal');
+  if (!m) return;
+  if (velLaneOpen) closeVelLane();
+  m.classList.add('open');
+  m.scrollTop = 0;
+  lsSet('tsg_presetSeen', '1');
+  const nw = document.getElementById('preset-new');
+  if (nw) nw.hidden = true;
+}
+function closePresetModal() {
+  const m = document.getElementById('preset-modal');
+  if (m) m.classList.remove('open');
+}
+
+// ドットに「タップ＝ON/OFF、長押し＝強弱の画面を開く」を付ける。
 // 長押しが成立したら直後のクリック（指を離した時のタップ扱い）を1回だけ無視する。
 // 指が動いたら（BPMを変えるスライドなど）長押しは取り消す。
 function _attachDotPress(el, onTap, onLong) {
@@ -4851,6 +5618,7 @@ function toggleBeatMute(i) {
   beatMuted[i] = !beatMuted[i];
   const d = document.getElementById('bdot-' + i);
   if (d) d.classList.toggle('muted', beatMuted[i]);
+  if (velLaneOpen) _paintVelBar(_velLaneCells.findIndex(c => c.b === i && c.s < 0));
   dismissHint('beat-tap-hint', 'tsg-hint-tap-seen');
   autoSaveMetroSlot();
   if (showScore) renderScoreView();
@@ -4860,27 +5628,74 @@ function toggleSubMute(i, j) {
   subMuted[i][j] = !subMuted[i][j];
   const s = document.getElementById('sdot-' + i + '-' + j);
   if (s) s.classList.toggle('muted', subMuted[i][j]);
+  if (velLaneOpen) _paintVelBar(_velLaneCells.findIndex(c => c.b === i && c.s === j));
   dismissHint('beat-tap-hint', 'tsg-hint-tap-seen');
   autoSaveMetroSlot();
   if (showScore) renderScoreView();
 }
+
+// ===== ドットの大きさ合わせ =====
+// 元の大きさ（拍34px・1拍目42px・細分割14px）で並べたときに要る幅。ドット同士の間は最低2px
+function _beatDotsNaturalW(nBeats, subs, withAccent) {
+  const items = nBeats * (1 + subs);
+  return (withAccent ? 42 : 34) + (nBeats - 1) * 34 + nBeats * subs * 14 + items * 2;
+}
+// 2段に折り返すなら、2段目が始まる拍の番号。1段で足りるなら 0
+// （1段のままだと7割未満まで縮む時だけ折り返す。縮めすぎると指で押しにくいため）
+function _beatDotsBreakAt(subs, w) {
+  if (!w || beats < 2) return 0;
+  // 境目で1段⇔2段が行ったり来たりしないよう、今の段数を少しだけ優先する（スクロールバーの出入りで幅が変わるため）
+  const cont = document.getElementById('beat-indicators');
+  const th = (cont && cont.classList.contains('two-rows')) ? 0.72 : 0.68;
+  if (w / _beatDotsNaturalW(beats, subs, true) >= th) return 0;
+  return Math.ceil(beats / 2);
+}
+let _beatDotsLastW = 0;
+function _fitBeatDots() {
+  const cont = document.getElementById('beat-indicators');
+  if (!cont) return;
+  const w = cont.clientWidth;
+  if (!w) return;                     // 非表示中（スコア表示・チューナー）は、表示された時に合わせ直す
+  const subs = getSubsPerBeat();
+  const brk = _beatDotsBreakAt(subs, w);
+  // 折り返しの要不要が変わった（画面の回転など）→ 並べ直し
+  if ((brk > 0) !== cont.classList.contains('two-rows')) { renderBeatDots(); return; }
+  const need = brk > 0 ? _beatDotsNaturalW(brk, subs, true) : _beatDotsNaturalW(beats, subs, true);
+  const ds = Math.min(1, w / need);
+  cont.style.setProperty('--ds', ds.toFixed(3));
+}
+(() => {
+  const cont = document.getElementById('beat-indicators');
+  if (!cont || typeof ResizeObserver === 'undefined') { window.addEventListener('resize', _fitBeatDots); return; }
+  new ResizeObserver(() => {
+    // 非表示（幅0）になったことも覚えておく。そうしないと、スコア表示から戻した時に
+    // 「前と同じ幅」と見なされて並べ直しが飛ばされる（2段に折り返すべき時も1行のままになる）
+    const w = cont.clientWidth;
+    if (w === _beatDotsLastW) return;
+    _beatDotsLastW = w;
+    if (w) _fitBeatDots();
+  }).observe(cont);
+})();
 
 function renderBeatDots() {
   const cont = document.getElementById('beat-indicators');
   cont.innerHTML = '';
   cont.classList.toggle('show-pick', showPick);
   const subs = getSubsPerBeat();
+  const brk = _beatDotsBreakAt(subs, cont.clientWidth);
+  cont.classList.toggle('two-rows', brk > 0);
   for (let i = 0; i < beats; i++) {
+    if (brk > 0 && i === brk) { const br = document.createElement('div'); br.className = 'beat-break'; cont.appendChild(br); }
     // メインドット
     const d = document.createElement('div');
     d.className = 'beat-dot' + (i === 0 ? ' accent' : '') + (beatMuted[i] ? ' muted' : '');
     d.id = 'bdot-' + i;
     _applyVelClass(d, beatVel[i] || 0);
-    _attachDotPress(d, () => toggleBeatMute(i), () => cycleBeatVel(i));
-    // ピック記号（常にダウン）
+    _attachDotPress(d, () => toggleBeatMute(i), openVelLane);
+    // ピック記号（拍頭は基本ダウン。3連だけ拍ごとに入れ替わる）
     const ps = document.createElement('span');
     ps.className = 'pick-sym';
-    ps.innerHTML = PICK_SVG_DOWN;
+    ps.innerHTML = getPickDir(true, -1, i) === 'down' ? PICK_SVG_DOWN : PICK_SVG_UP;
     d.appendChild(ps);
     const numSpan = document.createElement('span');
     numSpan.className = 'beat-num';
@@ -4894,17 +5709,20 @@ function renderBeatDots() {
       s.className = 'beat-sub-dot' + (subMuted[i] && subMuted[i][j] ? ' muted' : '');
       s.id = 'sdot-' + i + '-' + j;
       _applyVelClass(s, (subVel[i] && subVel[i][j]) || 0);
-      _attachDotPress(s, () => toggleSubMute(i, j), () => cycleSubVel(i, j));
+      _attachDotPress(s, () => toggleSubMute(i, j), openVelLane);
       // ピック記号（方向はgrooveによる）
       const sp = document.createElement('span');
       sp.className = 'pick-sym';
-      sp.innerHTML = getPickDir(false, j) === 'down' ? PICK_SVG_DOWN : PICK_SVG_UP;
+      sp.innerHTML = getPickDir(false, j, i) === 'down' ? PICK_SVG_DOWN : PICK_SVG_UP;
       s.appendChild(sp);
       cont.appendChild(s);
     }
   }
+  _fitBeatDots();
   // スコア表示が有効な場合は再描画
   if (showScore) renderScoreView();
+  // 強弱の画面が開いていれば、拍子・細分割の変更に合わせて棒を作り直す
+  if (velLaneOpen) renderVelLane();
 }
 
 function makeNoise(ctx, duration) {
@@ -5224,47 +6042,12 @@ function scheduler() {
     if (!gapSilent) {
       const sm = subMuted[beat] || [];
       const sv = subVel[beat] || [];
-      const sub = (j, at) => { if (!sm[j]) scheduleSubNote(at, beat, sv[j] || 0, j); };
-      if (is8thBase) {
-        // 6/8・7/8: 各拍（8分音符）の中間に16分音符サブ 1つ
-        if (groove === 'sixteenth') {
-          sub(0, t + interval / 2);
-        } else if (groove === 'sixteenth-shuffle') {
-          sub(0, t + interval * shuffleRatio);
-        }
-      } else if (groove === 'eighth') {
-        sub(0, t + interval / 2);
-      } else if (groove === 'shuffle') {
-        sub(0, t + interval * shuffleRatio);
-      } else if (groove === 'sixteenth') {
-        sub(0, t + interval / 4);
-        sub(1, t + interval / 2);
-        sub(2, t + interval * 3 / 4);
-      } else if (groove === 'sixteenth-shuffle') {
-        sub(0, t + interval / 2 * shuffleRatio);
-        sub(1, t + interval / 2);
-        sub(2, t + interval / 2 + interval / 2 * shuffleRatio);
-      }
+      getSubOffsets().forEach((f, j) => { if (!sm[j]) scheduleSubNote(t + interval * f, beat, sv[j] || 0, j); });
     }
 
     const delay = (t - ctx.currentTime) * 1000;
     // サブドットフラッシュのスケジュール
-    const subFlashDelays = [];
-    if (is8thBase) {
-      if (groove === 'sixteenth') {
-        subFlashDelays.push([0, interval / 2]);
-      } else if (groove === 'sixteenth-shuffle') {
-        subFlashDelays.push([0, interval * shuffleRatio]);
-      }
-    } else if (groove === 'eighth') {
-      subFlashDelays.push([0, interval / 2]);
-    } else if (groove === 'shuffle') {
-      subFlashDelays.push([0, interval * shuffleRatio]);
-    } else if (groove === 'sixteenth') {
-      subFlashDelays.push([0, interval / 4], [1, interval / 2], [2, interval * 3 / 4]);
-    } else if (groove === 'sixteenth-shuffle') {
-      subFlashDelays.push([0, interval / 2 * shuffleRatio], [1, interval / 2], [2, interval / 2 + interval / 2 * shuffleRatio]);
-    }
+    const subFlashDelays = getSubOffsets().map((f, j) => [j, interval * f]);
     subFlashDelays.forEach(([sj, dt]) => {
       const sd = (t + dt - ctx.currentTime) * 1000;
       setTimeout(() => flashSubDot(beat, sj), Math.max(0, sd));
@@ -5285,6 +6068,7 @@ function flashBeat(beat) {
     const d = document.getElementById('bdot-' + i);
     if (d) d.classList.toggle('active', i === beat);
   }
+  if (velLaneOpen) _flashVelBar(beat, -1);
 
   // スコアビュー：該当スロットをハイライト
   if (showScore) {
@@ -5305,6 +6089,7 @@ function flashSubDot(beat, subIndex) {
     s.classList.add('active');
     setTimeout(() => s.classList.remove('active'), 120);
   }
+  if (velLaneOpen) _flashVelBar(beat, subIndex);
 
   // スコアビュー：該当サブスロットをハイライト
   if (showScore) {
@@ -5412,8 +6197,9 @@ function toggleMetronome() {
     btn.classList.remove('running');
     if (card) card.classList.remove('metro-running');
     document.querySelectorAll('.beat-dot').forEach(d => d.classList.remove('active'));
+    document.querySelectorAll('.vbar.playing').forEach(v => v.classList.remove('playing'));
     document.querySelectorAll('.score-slot').forEach(g => g.classList.remove('score-active'));
-    if (_gapPending) { _gapPending = false; _setGapBtnOff(); }
+    if (_gapPending) { _gapPending = false; _setGapBtnOff(); _refreshSimpleBtn(); }
     const gapBadge = document.getElementById('gap-status-badge');
     if (gapBadge) gapBadge.style.display = 'none';
     const progBadge = document.getElementById('prog-status-badge');
@@ -6099,6 +6885,12 @@ try {
   if (localStorage.getItem('tsg-metro-setlist-open') === '1' && !metroSetlistOpen) toggleMetroSetlist();
 } catch (e) {}
 initHints();
+// 初めて開いたとき（保存データなし）も、All Accent（既定ON）のボタンを点灯させて音と表示をそろえる
+(() => { const b = document.getElementById('all-accent-btn'); if (b) b.classList.toggle('all-accent-active', allAccent); })();
+// 起動時：普通の状態でなければ「リセット」を出す
+_refreshSimpleBtn();
+// RHYTHM DRILLS の赤い点は、一覧を一度開くまで出す
+(() => { try { if (localStorage.getItem('tsg_presetSeen') === '1') { const n = document.getElementById('preset-new'); if (n) n.hidden = true; } } catch (e) {} })();
 
 // ===== オフライン対応（Service Worker の登録）=====
 // https（本番）と localhost でのみ登録する。file:// では動作しないため黙ってスキップ。
